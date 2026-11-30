@@ -24,3 +24,7 @@
 - Usa `superpowers:systematic-debugging` ante cualquier fallo.
 - Usa `superpowers:brainstorming` solo para funciones nuevas grandes.
 - Si una tarea es sencilla, avisa de que se puede cambiar a Sonnet (`/model`) para gastar menos; el ahorro real se ve en `/usage`.
+
+## Skills
+- Las skills (`ponytail`, `prompt-master`, `find-skills`) están dentro del repo (`.claude/skills/`). Usa `ponytail` en todo código nuevo. Si al empezar `ponytail` no aparece entre tus skills, avisa al dueño antes de seguir.
+- Al final de cada respuesta, indica qué skills usaste.
