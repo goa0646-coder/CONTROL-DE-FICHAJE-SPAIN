@@ -15,6 +15,7 @@
 
 ## Forma de trabajar
 
+- Una tarea por sesión.
 - Usa `/ponytail` en cada tarea de código nueva.
 - Ejecuta `/security-review` antes de cada ZIP y corrige lo grave.
 - Al final de cada respuesta, indica en una línea qué skills usaste.
