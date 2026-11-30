@@ -1,6 +1,6 @@
 # Reglas del proyecto INDA
 
-> Trabajamos en paralelo con otros agentes (Antigravity). Lee también [AGENTS.md](AGENTS.md), [docs/EXPERIENCIA.md](docs/EXPERIENCIA.md) y [docs/ESTADO.md](docs/ESTADO.md). El repo es la única fuente de verdad; cada ZIP se guarda en `entregas/`.
+> Trabajamos en paralelo con otros agentes (Antigravity). Al empezar lee solo [docs/TRASPASO.md](docs/TRASPASO.md); [AGENTS.md](AGENTS.md), [docs/EXPERIENCIA.md](docs/EXPERIENCIA.md) y [docs/ESTADO.md](docs/ESTADO.md) solo cuando haga falta. El repo es la única fuente de verdad; cada ZIP se guarda en `entregas/`.
 
 - **Nombre**: el sistema se llama **INDA**. Nada de "Fichaje", "Control horario" ni nombres de terceros (Woffu, etc.) como marca. Diseño, nombres y textos propios.
 - **Registro de jornada (art. 34.9 ET)**: inicio y fin diario por persona; hora del servidor (UTC, se muestra en Europe/Madrid); conservación **4 años**; acceso del trabajador, representantes e Inspección.
@@ -17,10 +17,8 @@
 
 - Una tarea por sesión.
 - Usa `/ponytail` en cada tarea de código nueva.
-- Ejecuta `/security-review` antes de cada ZIP y corrige lo grave.
+- Ejecuta `/security-review` solo antes de un ZIP con cambios de seguridad (accesos, firmas, datos personales) y corrige lo grave.
 - Al final de cada respuesta, indica en una línea qué skills usaste.
 - No revises lo ya hecho salvo que `/security-review` encuentre algo.
-- Usa `superpowers:verification-before-completion` antes de decir que algo funciona o de entregar un ZIP.
-- Usa `superpowers:systematic-debugging` ante cualquier fallo.
-- Usa `superpowers:brainstorming` solo para funciones nuevas grandes.
+- Antes de decir que algo funciona, prueba lo que tocaste (solo sus pruebas; la batería completa, antes del ZIP).
 - Si una tarea es sencilla, avisa de que se puede cambiar a Sonnet (`/model`) para gastar menos; el ahorro real se ve en `/usage`.
