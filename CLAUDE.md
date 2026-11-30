@@ -21,4 +21,5 @@
 - Al final de cada respuesta, indica en una línea qué skills usaste.
 - No revises lo ya hecho salvo que `/security-review` encuentre algo.
 - Antes de decir que algo funciona, prueba lo que tocaste (solo sus pruebas; la batería completa, antes del ZIP).
+- Skills `superpowers:*` con moderación y solo antes de entregar el ZIP: `verification-before-completion` (siempre), `systematic-debugging` (si algo falla) y `brainstorming` (solo funciones nuevas grandes).
 - Si una tarea es sencilla, avisa de que se puede cambiar a Sonnet (`/model`) para gastar menos; el ahorro real se ve en `/usage`.
