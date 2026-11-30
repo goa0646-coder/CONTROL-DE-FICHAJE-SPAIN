@@ -293,7 +293,7 @@ function planificar(PDO $db, array $personas, string $desde, string $hasta, arra
     $datos = function (int $hid, string $f) use ($h, $r) {
         $d = $h[$hid]['dias'][(int)date('N', strtotime($f))] ?? ($h[$hid]['dias'] ? reset($h[$hid]['dias']) : null);
         if (!$d || !$d['entrada'] || !$d['salida']) return 'el turno no tiene hora de entrada y salida';
-        if ($d['minutos'] > $r['jornada_max_diaria_h'] * 60) return 'el turno dura más que la jornada máxima diaria';
+        if ($d['minutos'] > $r['jornada_max_diaria_h'] * 60 && empty($h[$hid]['excepcion_jornada'])) return 'el turno dura más que la jornada máxima diaria';
         $ini = ts_local($f, $d['entrada']);
         $fin = ts_local($f, $d['salida']);
         if ($fin <= $ini) $fin += 86400;

@@ -163,12 +163,15 @@ function comprobar_plan(PDO $db, array $u, string $desde, string $hasta, ?array 
             $mal[] = [$iv[$i][0], 'descanso_entre_jornadas_h', sprintf('Solo %s h de descanso desde el turno anterior (mínimo %s h).', round(max(0, $hueco) / 3600, 1), $r['descanso_entre_jornadas_h']), 'bloqueo'];
         }
     }
-    // Jornada diaria.
+    // Jornada diaria. Los turnos marcados con «excepción de horas diarias» (p. ej. el partido) solo avisan.
+    $hors = horarios($db);
     foreach ($cal as $f => $c) {
         if ($dentro($f) && !$c['extra'] && $c['turno'] > $r['jornada_max_diaria_h'] * 60) {
-            $mal[] = $r['superar_jornada_con_acuerdo']
+            $mal[] = !empty($hors[$c['horario_id']]['excepcion_jornada'])
+                ? [$f, 'jornada_max_diaria_h', 'Turno de ' . horas($c['turno'] * 60) . ' h: supera las ' . $r['jornada_max_diaria_h'] . ' h (turno con excepción de horas diarias).', 'aviso']
+                : ($r['superar_jornada_con_acuerdo']
                 ? [$f, 'jornada_max_diaria_h', 'Turno de ' . horas($c['turno'] * 60) . ' h: supera las ' . $r['jornada_max_diaria_h'] . ' h; solo con acuerdo escrito y 12 h de descanso.', 'aviso']
-                : [$f, 'jornada_max_diaria_h', 'Turno de ' . horas($c['turno'] * 60) . ' h (máximo ' . $r['jornada_max_diaria_h'] . ' h de jornada ordinaria).', 'bloqueo'];
+                : [$f, 'jornada_max_diaria_h', 'Turno de ' . horas($c['turno'] * 60) . ' h (máximo ' . $r['jornada_max_diaria_h'] . ' h de jornada ordinaria).', 'bloqueo']);
         }
     }
     // Descanso en domingo al menos una vez cada N semanas (si hay planificación esas semanas).

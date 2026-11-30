@@ -12,6 +12,7 @@ Cada ZIP es el contenido de `public_html` + `config.ejemplo.php` (sin pruebas, v
 | 2026.11.27b | Cambios voluntarios aunque incumplan el convenio, una sola firma en anuncios, aviso sin tipos de ausencia |
 | 2026.11.27c | Límite de intentos por conexión y 2FA por cuenta, display_errors off |
 | 2026.11.27d | Vista previa de cambio mañana ⇄ tarde/noche |
-| **2026.11.27f** | **Última.** Lo mismo que la 27d + los arreglos buenos de la 27e (correo, ausencias, intentos al firmar), corregidos y con las 180 pruebas en verde |
+| 2026.11.27f | Lo mismo que la 27d + los arreglos buenos de la 27e (correo, ausencias, intentos al firmar), corregidos y con las 180 pruebas en verde |
+| **2026.11.30a** | **Última.** Turno partido: excepción de horas diarias por turno (los descansos se siguen exigiendo) y horas del turno descontando la pausa |
 
 `inda-esquema.sql`: esquema completo de la base de datos (para instalar desde cero).

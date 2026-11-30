@@ -67,6 +67,22 @@ class TurnosTest extends Base
         $this->assertFalse(consulta($this->db, "SELECT 1 FROM avisos WHERE clave = ?", ["retraso:{$u['id']}:2030-01-08"])->fetchColumn());
     }
 
+    public function testTurnoPartidoConExcepcionDeHorasPeroSinSaltarseLosDescansos(): void
+    {
+        $partido = $this->horario([1, 2, 3, 4, 5, 6, 7], '09:00', '21:00', 600);
+        $manana = $this->horario([1, 2, 3, 4, 5, 6, 7], '07:00', '15:00', 480);
+        $u = $this->usuario();
+        consulta($this->db, 'INSERT INTO planificacion (usuario_id, fecha, horario_id) VALUES (?, ?, ?)', [$u['id'], '2099-03-02', $partido]);
+        $r = ['superar_jornada_con_acuerdo' => 0] + reglas($this->db);
+        $regla = fn() => array_values(array_filter(comprobar_plan($this->db, $u, '2099-03-02', '2099-03-02', $r), fn($m) => $m[1] === 'jornada_max_diaria_h'));
+        $this->assertSame('bloqueo', $regla()[0][3], 'sin excepción, 10 h bloquean');
+        consulta($this->db, 'UPDATE horarios SET excepcion_jornada = 1 WHERE id = ?', [$partido]);
+        $this->assertSame('aviso', $regla()[0][3], 'con excepción solo avisa');
+        // El descanso de 12 h se sigue exigiendo: sale a las 21:00 y entraría a las 07:00.
+        consulta($this->db, 'INSERT INTO planificacion (usuario_id, fecha, horario_id) VALUES (?, ?, ?)', [$u['id'], '2099-03-03', $manana]);
+        $this->assertContains('descanso_entre_jornadas_h', array_column(bloqueos(comprobar_plan($this->db, $u, '2099-03-02', '2099-03-03', $r)), 1));
+    }
+
     public function testCambiarUnDiaConElConvenio(): void
     {
         $s = uniqid();

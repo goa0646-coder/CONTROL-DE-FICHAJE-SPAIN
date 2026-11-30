@@ -16,20 +16,22 @@ if (es_post()) {
         if ($que === 'horario') {
             $nombre = trim($_POST['nombre'] ?? '') ?: throw new DomainException('Pon un nombre al horario.');
             $dias = [];
+            $pausa = (int)consulta(db(), 'SELECT pausa_min FROM horarios WHERE id = ?', [(int)($_POST['id'] ?? 0)])->fetchColumn();
             foreach (DIAS as $n => $_) {
                 $e = $_POST["e$n"] ?? '';
                 $s = $_POST["s$n"] ?? '';
                 $min = $a_min($_POST["h$n"] ?? '');
-                if ($min === null && $e !== '' && $s !== '') $min = intdiv((strtotime("2000-01-01 $s") - strtotime("2000-01-01 $e") + 86400) % 86400, 60);
+                // Sin horas escritas: de entrada a salida, menos la pausa obligatoria del turno (p. ej. las 2 h de comida del partido).
+                if ($min === null && $e !== '' && $s !== '') $min = max(0, intdiv((strtotime("2000-01-01 $s") - strtotime("2000-01-01 $e") + 86400) % 86400, 60) - $pausa);
                 if ($min) $dias[$n] = [$e ?: null, $s ?: null, $min];
             }
             db()->beginTransaction();
             $id = (int)($_POST['id'] ?? 0);
-            $d = [$nombre, isset($_POST['flexible']) ? 1 : 0, max(0, (int)($_POST['margen_min'] ?? 10)), isset($_POST['activo']) ? 1 : 0,
+            $d = [$nombre, isset($_POST['flexible']) ? 1 : 0, isset($_POST['excepcion_jornada']) ? 1 : 0, max(0, (int)($_POST['margen_min'] ?? 10)), isset($_POST['activo']) ? 1 : 0,
                 mb_substr(mb_strtoupper(trim($_POST['abreviatura'] ?? '')), 0, 3), preg_match('/^#[0-9a-f]{6}$/i', $_POST['color'] ?? '') ? $_POST['color'] : '', (int)($_POST['departamento_id'] ?? 0) ?: null];
-            if ($id) consulta(db(), 'UPDATE horarios SET nombre = ?, flexible = ?, margen_min = ?, activo = ?, abreviatura = ?, color = ?, departamento_id = ? WHERE id = ?', [...$d, $id]);
+            if ($id) consulta(db(), 'UPDATE horarios SET nombre = ?, flexible = ?, excepcion_jornada = ?, margen_min = ?, activo = ?, abreviatura = ?, color = ?, departamento_id = ? WHERE id = ?', [...$d, $id]);
             else {
-                consulta(db(), 'INSERT INTO horarios (nombre, flexible, margen_min, activo, abreviatura, color, departamento_id) VALUES (?, ?, ?, ?, ?, ?, ?)', $d);
+                consulta(db(), 'INSERT INTO horarios (nombre, flexible, excepcion_jornada, margen_min, activo, abreviatura, color, departamento_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', $d);
                 $id = (int)db()->lastInsertId();
             }
             consulta(db(), 'DELETE FROM horario_dias WHERE horario_id = ?', [$id]);
@@ -103,7 +105,7 @@ if (es_post()) {
 }
 
 $lista = horarios(db());
-$h = $lista[(int)($_GET['h'] ?? 0)] ?? ['id' => '', 'nombre' => '', 'flexible' => 0, 'margen_min' => 10, 'activo' => 1, 'dias' => [], 'abreviatura' => '', 'color' => '', 'departamento_id' => null];
+$h = $lista[(int)($_GET['h'] ?? 0)] ?? ['id' => '', 'nombre' => '', 'flexible' => 0, 'excepcion_jornada' => 0, 'margen_min' => 10, 'activo' => 1, 'dias' => [], 'abreviatura' => '', 'color' => '', 'departamento_id' => null];
 $deps = db()->query('SELECT id, nombre FROM departamentos WHERE activo = 1 ORDER BY nombre')->fetchAll(PDO::FETCH_KEY_PAIR);
 $anio = (int)($_GET['anio'] ?? local(ahora(), 'Y'));
 $festivos = consulta(db(), 'SELECT f.*, c.nombre AS centro FROM festivos f LEFT JOIN centros c ON c.id = f.centro_id WHERE YEAR(f.fecha) = ? ORDER BY f.fecha', [$anio])->fetchAll();
@@ -159,6 +161,7 @@ foreach ($lista as $x) $existentes[normalizar($x['nombre'])] = $x; ?>
   <h3><?= $h['id'] ? 'Editar horario' : 'Nuevo horario' ?></h3>
   <label>Nombre <input name="nombre" value="<?= e($h['nombre']) ?>" required placeholder="Oficina L-V 8:00–17:00"></label>
   <label><input type="checkbox" name="flexible" <?= $h['flexible'] ? 'checked' : '' ?>> Flexible (solo cuentan las horas; no hay hora fija de entrada)</label>
+  <label><input type="checkbox" name="excepcion_jornada" <?= !empty($h['excepcion_jornada']) ? 'checked' : '' ?>> Excepción de horas diarias (p. ej. turno partido): puede pasar de la jornada máxima del convenio; queda como aviso. Los descansos se siguen exigiendo.</label>
   <div class="filtros">
     <label>Letra en el calendario <input name="abreviatura" maxlength="3" value="<?= e($h['abreviatura']) ?>" placeholder="M, T, N, P…"></label>
     <label>Color <input type="color" name="color" value="<?= e($h['color'] ?: '#2563eb') ?>"></label>
