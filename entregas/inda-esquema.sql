@@ -825,3 +825,8 @@ CREATE TABLE IF NOT EXISTS saldos_historicos (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 INSERT INTO migraciones VALUES ('031_saldos_historicos', UTC_TIMESTAMP());
+-- Turnos que pueden pasar de la jornada máxima diaria (p. ej. el partido): queda como aviso, no bloquea. Los descansos se siguen exigiendo.
+ALTER TABLE horarios ADD excepcion_jornada TINYINT(1) NOT NULL DEFAULT 0;
+UPDATE horarios SET excepcion_jornada = 1 WHERE nombre LIKE '%PARTID%';
+
+INSERT INTO migraciones VALUES ('032_excepcion_jornada', UTC_TIMESTAMP());
