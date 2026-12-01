@@ -54,5 +54,8 @@
     "php-lsp@claude-plugins-official": true,
     "hookify@claude-plugins-official": true,
     "context7@claude-plugins-official": true
+  },
+  "env": {
+    "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "300000"
   }
 }

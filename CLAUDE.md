@@ -30,6 +30,8 @@
 - Al final de cada respuesta, indica qué skills usaste.
 
 ## Complementos y candados
+- En tu **primera respuesta** de cada sesión, carga la skill `ponytail` (nivel full) y aplícala a todo el trabajo, no solo al código. Sus otras funciones están disponibles: `/ponytail-review` antes de cada entrega, `/ponytail-audit` cuando el dueño pida revisar el proyecto entero y `/ponytail-debt` para ver atajos pendientes.
+- La sesión se compacta sola al llegar a ~300.000 tokens (`.claude/settings.json`).
 - Activos en el repo: superpowers, frontend-design (pantallas), security-guidance, php-lsp, hookify y context7 (documentación actual de PHP y librerías: úsalo antes de usar una función que no conozcas bien).
 - Agentes en `.claude/agents/`: seguridad, diseño y comprobación final.
 - `.claude/hooks/guardia.sh` bloquea editar contraseñas y migraciones ya publicadas, y revisa la sintaxis de cada `.php`. Si bloquea algo, no lo esquives: avisa al dueño.
