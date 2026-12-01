@@ -28,3 +28,8 @@
 ## Skills
 - Las skills (`ponytail`, `prompt-master`, `find-skills`) están dentro del repo (`.claude/skills/`). Usa `ponytail` en todo código nuevo. Si al empezar `ponytail` no aparece entre tus skills, avisa al dueño antes de seguir.
 - Al final de cada respuesta, indica qué skills usaste.
+
+## Complementos y candados
+- Activos en el repo: superpowers, frontend-design (pantallas), security-guidance, php-lsp, hookify y context7 (documentación actual de PHP y librerías: úsalo antes de usar una función que no conozcas bien).
+- Agentes en `.claude/agents/`: seguridad, diseño y comprobación final.
+- `.claude/hooks/guardia.sh` bloquea editar contraseñas y migraciones ya publicadas, y revisa la sintaxis de cada `.php`. Si bloquea algo, no lo esquives: avisa al dueño.

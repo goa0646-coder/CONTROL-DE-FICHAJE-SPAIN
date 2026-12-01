@@ -47,4 +47,7 @@ if [ -n "$m" ] && [ -f "$m/SKILL.md" ]; then
   mkdir -p "$dest/prompt-master"
   cp -r "$m/SKILL.md" "$m/references" "$dest/prompt-master/" 2>/dev/null || true
 fi
+
+# php-lsp necesita intelephense para que Claude entienda el PHP.
+command -v intelephense >/dev/null 2>&1 || timeout 120 npm install -g -q intelephense >/dev/null 2>&1 || true
 exit 0
