@@ -47,7 +47,7 @@
     "hookify@claude-plugins-official": true
   },
   "env": {
-    "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "300000"
+    "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "395000"
   },
   "enableAllProjectMcpServers": true
 }
