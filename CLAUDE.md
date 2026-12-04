@@ -35,4 +35,5 @@
 - Dentro del repo (funcionan en la nube y en el PC): skills de superpowers (`brainstorming`, `writing-plans`, `systematic-debugging`, `test-driven-development`, `verification-before-completion`, `requesting-code-review`…; donde ponga `superpowers:X` usa la skill `X`), `frontend-design` para pantallas, y Context7 (`.mcp.json`): consúltalo antes de usar una función o librería que no conozcas bien.
 - Solo en el PC (complementos): security-guidance, php-lsp y hookify.
 - Agentes en `.claude/agents/`: seguridad, diseño y comprobación final.
+- Antes de entregar, además de `/ponytail-review`: `/code-review` (busca fallos) y `/simplify` (limpia y reduce). Vienen con Claude Code; no hay que copiarlas.
 - `.claude/hooks/guardia.sh` bloquea editar contraseñas y migraciones ya publicadas, y revisa la sintaxis de cada `.php`. Si bloquea algo, no lo esquives: avisa al dueño.
