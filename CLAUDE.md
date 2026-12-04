@@ -24,6 +24,8 @@
 - Usa `superpowers:systematic-debugging` ante cualquier fallo.
 - Usa `superpowers:brainstorming` solo para funciones nuevas grandes.
 - Si una tarea es sencilla, avisa de que se puede cambiar a Sonnet (`/model`) para gastar menos; el ahorro real se ve en `/usage`.
+- Modelo: al empezar cada sesión y si la tarea cambia, di en una frase cuál conviene: Sonnet si es sencilla; Opus si es difícil (dinero, seguridad, fallos raros o decisiones grandes). Yo no puedo cambiarlo: lo cambia el dueño con `/model`.
+- Ahorro de tokens: la ejecución mecánica larga (muchos archivos, cambios repetitivos, búsquedas amplias) va a un subagente `model: haiku` con instrucciones cerradas. Lo trivial (1-2 comandos) se hace directo: lanzar un agente cuesta más.
 
 ## Skills
 - Las skills (`ponytail`, `prompt-master`, `find-skills`) están dentro del repo (`.claude/skills/`). Usa `ponytail` en todo código nuevo. Si al empezar `ponytail` no aparece entre tus skills, avisa al dueño antes de seguir.
