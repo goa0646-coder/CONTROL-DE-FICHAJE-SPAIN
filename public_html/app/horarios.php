@@ -116,7 +116,10 @@ function autorizar_extras(PDO $db, array $yo, array $ids): int
 {
     $ids = array_values(array_unique(array_map('intval', $ids)));
     $db->beginTransaction();
-    $db->exec("UPDATE usuarios SET extras_autorizadas = 0 WHERE extras_autorizadas = 1");
+    // La cuenta protegida del dueño no la toca otro administrador: ni se marca ni se desmarca.
+    $libres = array_filter(array_map('intval', $db->query('SELECT id FROM usuarios')->fetchAll(PDO::FETCH_COLUMN)), fn($i) => !protegida($db, $yo, $i));
+    $db->exec('UPDATE usuarios SET extras_autorizadas = 0 WHERE id IN (' . (implode(',', $libres) ?: '0') . ')');
+    $ids = array_values(array_intersect($ids, $libres));
     if ($ids) consulta($db, 'UPDATE usuarios SET extras_autorizadas = 1 WHERE activo = 1 AND rol <> \'inspeccion\' AND id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')', $ids);
     $db->commit();
     auditar($db, (int)$yo['id'], 'extras_autorizadas', 'ids=' . implode(',', $ids));

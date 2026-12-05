@@ -42,6 +42,13 @@ class AutomaticoTest extends Base
         $this->assertSame([12 * 3600, 4 * 3600, 0], [$r($u)['trabajado'], $r($u)['extra'], $r($u)['exceso']], 'con extras autorizadas cuenta todo');
         autorizar_extras($this->db, $admin, []);
         $this->assertSame(8 * 3600, $r($u)['trabajado']);
+        // La cuenta protegida del dueño no la cambia otro administrador.
+        $dueno = $this->usuario(['rol' => 'admin']);
+        activar_valoraciones($this->db, $dueno, true);
+        consulta($this->db, 'UPDATE usuarios SET extras_autorizadas = 1 WHERE id = ?', [$dueno['id']]);
+        autorizar_extras($this->db, $admin, [$dueno['id']]);
+        $this->assertSame(1, (int)consulta($this->db, 'SELECT extras_autorizadas FROM usuarios WHERE id = ?', [$dueno['id']])->fetchColumn());
+        $this->db->exec("DELETE FROM ajustes WHERE clave = 'valoraciones_admin'");
     }
 
     public function testFichajeAutomaticoEntraYSaleALaHoraDelTurno(): void
