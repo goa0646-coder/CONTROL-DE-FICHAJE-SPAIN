@@ -119,10 +119,10 @@ if (isset($_GET['csv'])) {
     $out = fopen('php://output', 'w');
     fwrite($out, "\xEF\xBB\xBF");
     $dec = fn($s) => number_format($s / 3600, 2, ',', '');
-    fputcsv($out, ['Nº empleado', 'Nombre', 'DNI', 'Días trabajados', 'Horas teóricas', 'Horas trabajadas', 'Horas extra', 'Horas nocturnas', 'Horas festivo/libre', 'Diferencia', 'Jornadas abiertas', ...$tipos], ';');
+    fputcsv($out, ['Nº empleado', 'Nombre', 'DNI', 'Días trabajados', 'Horas teóricas', 'Horas trabajadas', 'Horas extra', 'Exceso sin autorizar', 'Horas nocturnas', 'Horas festivo/libre', 'Diferencia', 'Jornadas abiertas', ...$tipos], ';');
     foreach ($filas as $f) {
         fputcsv($out, [$f['persona']['num_empleado'], nombre($f['persona']), descifrar($f['persona']['dni']), $f['dias_trabajados'], $dec($f['teorico']), $dec($f['trabajado']),
-            $dec($f['extra']), $dec($f['nocturno']), $dec($f['festivo']), $dec($f['diferencia']), $f['abiertas'], ...array_map(fn($t) => $f['ausencias'][$t] ?? 0, $tipos)], ';');
+            $dec($f['extra']), $dec($f['exceso']), $dec($f['nocturno']), $dec($f['festivo']), $dec($f['diferencia']), $f['abiertas'], ...array_map(fn($t) => $f['ausencias'][$t] ?? 0, $tipos)], ';');
     }
     exit;
 }
@@ -164,10 +164,10 @@ cabecera('Informes', $yo);
   <div><span>Nocturno</span><strong><?= horas($tot['nocturno']) ?></strong></div>
 </div>
 <table>
-  <tr><th>Persona</th><th>Días</th><th>Teórico</th><th>Trabajado</th><th>Extra</th><th>Noct.</th><th>Fest./libre</th><th>Dif.</th><th>Ausencias</th><th>Abiertas</th><?= $mes_completo ? '<th>Firma del mes</th>' : '' ?></tr>
+  <tr><th>Persona</th><th>Días</th><th>Teórico</th><th>Trabajado</th><th>Extra</th><th>Exceso sin autorizar</th><th>Noct.</th><th>Fest./libre</th><th>Dif.</th><th>Ausencias</th><th>Abiertas</th><?= $mes_completo ? '<th>Firma del mes</th>' : '' ?></tr>
   <?php foreach ($filas as $f): ?>
   <tr><td><a href="?p=historial&u=<?= e($f['persona']['id']) ?>&mes=<?= substr($desde, 0, 7) ?>"><?= e(nombre($f['persona'])) ?></a></td>
-    <td><?= $f['dias_trabajados'] ?></td><td><?= horas($f['teorico']) ?></td><td><?= horas($f['trabajado']) ?></td><td><?= horas($f['extra']) ?></td>
+    <td><?= $f['dias_trabajados'] ?></td><td><?= horas($f['teorico']) ?></td><td><?= horas($f['trabajado']) ?></td><td><?= horas($f['extra']) ?></td><td><?= horas($f['exceso']) ?></td>
     <td><?= horas($f['nocturno']) ?></td><td><?= horas($f['festivo']) ?></td><td class="<?= $f['diferencia'] < 0 ? 'error' : '' ?>"><?= horas_signo($f['diferencia']) ?></td>
     <td><?= e(implode(', ', array_map(fn($t, $n) => "$t: $n", array_keys($f['ausencias']), $f['ausencias']))) ?></td>
     <td class="<?= $f['abiertas'] ? 'error' : '' ?>"><?= $f['abiertas'] ?: '' ?></td>

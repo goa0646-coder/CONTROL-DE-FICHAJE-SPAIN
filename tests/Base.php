@@ -24,7 +24,9 @@ abstract class Base extends TestCase
         $d += ['rol' => 'empleado', 'centro_id' => null, 'responsable_id' => null, 'gps_modo' => null, 'horario_id' => null, 'departamento_id' => null, 'alta_utc' => '2020-01-01 00:00:00'];
         $this->db->prepare('INSERT INTO usuarios (nombre, email, password_hash, rol, centro_id, responsable_id, gps_modo, horario_id, departamento_id, alta_utc) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
             ->execute(['Prueba', uniqid() . '@x.es', password_hash('secreto123', PASSWORD_DEFAULT), $d['rol'], $d['centro_id'], $d['responsable_id'], $d['gps_modo'], $d['horario_id'], $d['departamento_id'], $d['alta_utc']]);
-        return usuario($this->db, (int)$this->db->lastInsertId());
+        $id = (int)$this->db->lastInsertId();
+        if (!empty($d['extras_autorizadas'])) $this->db->exec("UPDATE usuarios SET extras_autorizadas = 1 WHERE id = $id");
+        return usuario($this->db, $id);
     }
 
     // Por defecto: lunes a viernes 8:00–16:00, 8 h.

@@ -25,7 +25,7 @@ class HorariosTest extends Base
 
     public function testResumenExtraYDiferencia(): void
     {
-        $u = $this->usuario(['horario_id' => $this->horario()]);
+        $u = $this->usuario(['horario_id' => $this->horario(), 'extras_autorizadas' => 1]);
         $this->fichar($u, 'entrada', '2026-03-02 08:00');
         $this->fichar($u, 'salida', '2026-03-02 18:00');
         $this->fichar($u, 'entrada', '2026-03-03 08:00');
@@ -74,7 +74,7 @@ class HorariosTest extends Base
 
     public function testBolsaConAjuste(): void
     {
-        $u = $this->usuario(['horario_id' => $this->horario([1]), 'alta_utc' => a_utc('2026-03-02 00:00')]);
+        $u = $this->usuario(['horario_id' => $this->horario([1]), 'alta_utc' => a_utc('2026-03-02 00:00'), 'extras_autorizadas' => 1]);
         $this->fichar($u, 'entrada', '2026-03-02 08:00');
         $this->fichar($u, 'salida', '2026-03-02 18:00');
         $lunes_pasados = count(array_filter(rango_fechas('2026-03-02', local(gmdate('Y-m-d H:i:s', time() - 86400), 'Y-m-d')), fn($f) => date('N', strtotime($f)) == 1));

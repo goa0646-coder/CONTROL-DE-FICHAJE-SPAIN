@@ -26,6 +26,24 @@ class AutomaticoTest extends Base
         $this->assertArrayNotHasKey('pausa_auto', resumen($this->db, $sin, '2030-01-07', '2030-01-07')['dias']['2030-01-07']['jornadas'][0]);
     }
 
+    public function testSinExtrasAutorizadasCuentaSoloElTurno(): void
+    {
+        $u = $this->usuario(['horario_id' => $this->horario([1, 2, 3, 4, 5], '07:00', '15:00')]);
+        $flex = $this->usuario(['horario_id' => $this->horario([1, 2, 3, 4, 5], '07:00', '15:00', 480, true)]);
+        foreach ([$u, $flex] as $x) {
+            $this->fichar($x, 'entrada', '2030-01-07 07:00:00');
+            $this->fichar($x, 'salida', '2030-01-07 19:00:00'); // salida olvidada, cerrada tarde
+        }
+        $r = fn($x) => resumen($this->db, usuario($this->db, (int)$x['id']), '2030-01-07', '2030-01-07')['total'];
+        $this->assertSame([8 * 3600, 0, 4 * 3600], [$r($u)['trabajado'], $r($u)['extra'], $r($u)['exceso']]);
+        $this->assertSame([12 * 3600, 0], [$r($flex)['trabajado'], $r($flex)['exceso']], 'el flexible no se recorta');
+        $admin = $this->usuario(['rol' => 'admin']);
+        $this->assertSame(1, autorizar_extras($this->db, $admin, [$u['id'], $admin['id'] + 99999]));
+        $this->assertSame([12 * 3600, 4 * 3600, 0], [$r($u)['trabajado'], $r($u)['extra'], $r($u)['exceso']], 'con extras autorizadas cuenta todo');
+        autorizar_extras($this->db, $admin, []);
+        $this->assertSame(8 * 3600, $r($u)['trabajado']);
+    }
+
     public function testFichajeAutomaticoEntraYSaleALaHoraDelTurno(): void
     {
         $u = $this->con($this->usuario(['horario_id' => $this->horario([1, 2, 3, 4, 5], '07:00', '15:00')]), ['fichaje_auto' => 1]);

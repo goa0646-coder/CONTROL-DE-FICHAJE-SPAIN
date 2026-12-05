@@ -86,21 +86,41 @@ function resumen(PDO $db, array $u, string $desde, string $hasta): array
         $dias[$f]['nocturno'] += segundos_nocturnos($j['tramos'], (int)$r['noche_desde_h'], (int)$r['noche_hasta_h']);
         $dias[$f]['jornadas'][] = $j;
     }
-    $t = ['teorico' => 0, 'trabajado' => 0, 'extra' => 0, 'nocturno' => 0, 'festivo' => 0, 'diferencia' => 0];
+    $t = ['teorico' => 0, 'trabajado' => 0, 'extra' => 0, 'nocturno' => 0, 'festivo' => 0, 'diferencia' => 0, 'exceso' => 0];
     foreach ($dias as $f => &$d) {
         $teo = $d['minutos'] * 60;
         // No tiene que fichar: si ese día no fichó, su registro es su horario.
         if (!empty($u['sin_fichaje']) && !$d['jornadas'] && $f < $hoy) $d['trabajado'] = $teo;
+        // Sin horas extra autorizadas (y sin horario flexible), cuenta solo su turno: lo de más (salida olvidada) queda como exceso.
+        $d['exceso'] = 0;
+        if ($teo > 0 && $d['trabajado'] > $teo && empty($u['extras_autorizadas']) && !$d['flexible']) {
+            $d['nocturno'] = intdiv($d['nocturno'] * $teo, $d['trabajado']);
+            $d['exceso'] = $d['trabajado'] - $teo;
+            $d['trabajado'] = $teo;
+        }
         $d['extra'] = max(0, $d['trabajado'] - $teo);
         $d['diferencia'] = $f < $hoy ? $d['trabajado'] - $teo : 0;
         $t['teorico'] += $teo;
         $t['trabajado'] += $d['trabajado'];
         $t['extra'] += $d['extra'];
+        $t['exceso'] += $d['exceso'];
         $t['nocturno'] += $d['nocturno'];
         if ($d['festivo'] || !$d['laborable']) $t['festivo'] += $d['trabajado'];
         $t['diferencia'] += $d['diferencia'];
     }
     return ['dias' => $dias, 'total' => $t];
+}
+
+// Marca (y desmarca al resto) quién tiene las horas extra preautorizadas. Devuelve cuántas personas quedan marcadas.
+function autorizar_extras(PDO $db, array $yo, array $ids): int
+{
+    $ids = array_values(array_unique(array_map('intval', $ids)));
+    $db->beginTransaction();
+    $db->exec("UPDATE usuarios SET extras_autorizadas = 0 WHERE extras_autorizadas = 1");
+    if ($ids) consulta($db, 'UPDATE usuarios SET extras_autorizadas = 1 WHERE activo = 1 AND rol <> \'inspeccion\' AND id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')', $ids);
+    $db->commit();
+    auditar($db, (int)$yo['id'], 'extras_autorizadas', 'ids=' . implode(',', $ids));
+    return (int)$db->query('SELECT COUNT(*) FROM usuarios WHERE extras_autorizadas = 1')->fetchColumn();
 }
 
 // Bolsa de horas en segundos: días pasados desde el alta + ajustes manuales.

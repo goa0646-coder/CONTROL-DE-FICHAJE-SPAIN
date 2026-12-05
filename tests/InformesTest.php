@@ -36,7 +36,7 @@ class InformesTest extends Base
 
     public function testInformePorPersona(): void
     {
-        $u = $this->usuario(['horario_id' => $this->horario()]);
+        $u = $this->usuario(['horario_id' => $this->horario(), 'extras_autorizadas' => 1]);
         $this->fichar($u, 'entrada', '2026-03-02 08:00');
         $this->fichar($u, 'salida', '2026-03-02 17:00');
         $this->fichar($u, 'entrada', '2026-03-03 08:00');

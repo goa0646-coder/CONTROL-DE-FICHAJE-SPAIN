@@ -95,6 +95,12 @@ if (es_post() && isset($_POST['saldos'])) {
     redirigir('usuarios', ['u' => $id, 'anio' => $anio]);
 }
 
+if (es_post() && isset($_POST['extras_lote'])) {
+    $n = autorizar_extras(db(), $yo, (array)($_POST['extras'] ?? []));
+    aviso("Horas extra preautorizadas: $n " . ($n === 1 ? 'persona' : 'personas') . '.');
+    redirigir('usuarios');
+}
+
 if (es_post()) {
     $id = (int)($_POST['id'] ?? 0);
     if ($id && protegida(db(), $yo, $id)) {
@@ -368,5 +374,13 @@ cabecera($editando ? ($u['id'] ? nombre($u) : 'Nueva persona') : 'Usuarios', $yo
   <?php endforeach ?>
 </table>
 <?php if (!$lista): ?><p class="nota">Nadie con ese filtro.</p><?php endif ?>
+<form method="post" class="tarjeta"><?= csrf_campo() ?>
+  <h2>Horas extra preautorizadas</h2>
+  <p class="nota">Solo cuentan más horas que su turno quienes marques aquí o tienen horario flexible. En el resto, una salida olvidada no suma: el exceso queda aparte.</p>
+  <?php foreach ($todos as $x) if ($x['activo'] && $x['rol'] !== 'inspeccion'): ?>
+  <label style="display:inline-block;min-width:16rem"><input type="checkbox" name="extras[]" value="<?= e($x['id']) ?>"<?= $x['extras_autorizadas'] ? ' checked' : '' ?>> <?= e(nombre($x)) ?></label>
+  <?php endif ?>
+  <p><button name="extras_lote" value="1">Guardar</button></p>
+</form>
 <?php endif;
 pie();
