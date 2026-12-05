@@ -65,7 +65,23 @@ class CierreTest extends Base
         consulta($this->db, 'UPDATE usuarios SET sin_fichaje = 1 WHERE id = ?', [$v['id']]);
         cerrar_jornadas($this->db, a_utc('2030-01-08 18:00:00'));
         $this->assertSame('dentro', estado_actual($this->db, (int)$v['id']));
-        $this->assertSame('dentro', estado_actual($this->db, (int)$flex['id']));
+        $this->assertSame('fuera', estado_actual($this->db, (int)$flex['id']), 'el flexible no se cierra por turno, sí a las 12 h');
+    }
+
+    public function testSinTurnoOFlexibleSeCierraALas12HorasDeLaEntrada(): void
+    {
+        $flex = $this->usuario(['horario_id' => $this->horario([1, 2, 3, 4, 5], '07:00', '15:00', 480, true)]);
+        $libre = $this->usuario();
+        foreach ([$flex, $libre] as $u) $this->fichar($u, 'entrada', '2030-01-07 07:00:00');
+        cerrar_jornadas($this->db, a_utc('2030-01-07 18:59:00'));
+        $this->assertSame('dentro', estado_actual($this->db, (int)$flex['id']), 'aún no han pasado 12 h');
+        cerrar_jornadas($this->db, a_utc('2030-01-07 19:01:00'));
+        foreach ([$flex, $libre] as $u) {
+            $this->assertSame('fuera', estado_actual($this->db, (int)$u['id']));
+            $f = consulta($this->db, "SELECT * FROM fichajes WHERE usuario_id = ? AND tipo = 'salida'", [$u['id']])->fetch();
+            $this->assertSame(['automatico', '19:00'], [$f['origen'], local($f['momento_utc'], 'H:i')]);
+            $this->assertNull(verificar_cadena(fichajes_de($this->db, (int)$u['id'])));
+        }
     }
 
     public function testGeneradorRespetaElDepartamentoDelTurno(): void

@@ -182,14 +182,17 @@ function cerrar_jornadas(PDO $db, ?string $ahora = null): int
             if ($f <= $ini) $f += 86400;
             if ($te >= $ini - 4 * 3600 && $te < $f) { $fin = $f; break; } // entró para este turno
         }
-        if (!$fin || $t < $fin) continue;
-        $v = ['nombre' => $u['nombre'], 'fecha' => date('d/m', $fin), 'hora' => (new DateTime("@$fin"))->setTimezone(new DateTimeZone(ZONA))->format('H:i'), 'turno' => $c['horario'] ?? '', 'fichado' => ''];
-        if ($t < $fin + 60 * $margen) {
+        // Sin turno que cuadre (flexible, sin horario, entrada fuera de turno): se cierra a las 12 h de la entrada.
+        $sin_turno = !$fin;
+        if ($sin_turno) $fin = $te + 12 * 3600;
+        if ($t < $fin) continue;
+        $v = ['nombre' => $u['nombre'], 'fecha' => date('d/m', $fin), 'hora' => (new DateTime("@$fin"))->setTimezone(new DateTimeZone(ZONA))->format('H:i'), 'turno' => $sin_turno ? '' : ($c['horario'] ?? ''), 'fichado' => ''];
+        if (!$sin_turno && $t < $fin + 60 * $margen) {
             $n += notificar($db, (int)$u['id'], "recordar_salida:{$e['id']}", texto_aviso($db, 'recordar_salida', $v), 'fichar');
             continue;
         }
         $ultimo = (int)strtotime(consulta($db, 'SELECT MAX(momento_utc) FROM fichajes WHERE usuario_id = ?', [$u['id']])->fetchColumn() . ' UTC');
-        $momento = gmdate('Y-m-d H:i:s', max($fin + 60, $ultimo + 1)); // como mucho, su jornada + 1 minuto
+        $momento = gmdate('Y-m-d H:i:s', max($fin + ($sin_turno ? 0 : 60), $ultimo + 1)); // como mucho, su jornada + 1 minuto (o 12 h sin turno)
         try {
             $id = registrar_fichaje($db, $u, 'salida', 'automatico', [], $momento);
         } catch (DomainException) {
