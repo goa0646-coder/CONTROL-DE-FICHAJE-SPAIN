@@ -113,6 +113,8 @@ function login(PDO $db, string $email, string $clave): array|string
     $s = $db->prepare('SELECT * FROM usuarios WHERE email = ?');
     $s->execute([$email]);
     $u = $s->fetch();
+    // Con email desconocido también se calcula un hash: así el tiempo no delata qué emails existen.
+    if (!$u) password_verify($clave, '$2y$10$usesomesillystringforeLhZ5Dq1Ll9qVUMOI6xJm1m2zHhZ6e');
     if (!$u || !password_verify($clave, $u['password_hash'])) {
         fallo($db, $email);
         fallo($db, 'ip:' . ip());
