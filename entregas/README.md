@@ -14,6 +14,7 @@ Cada ZIP es el contenido de `public_html` + `config.ejemplo.php` (sin pruebas, v
 | 2026.11.27d | Vista previa de cambio mañana ⇄ tarde/noche |
 | 2026.11.27f | Lo mismo que la 27d + los arreglos buenos de la 27e (correo, ausencias, intentos al firmar), corregidos y con las 180 pruebas en verde |
 | 2026.11.30a | Turno partido: excepción de horas diarias por turno (los descansos se siguen exigiendo) y horas del turno descontando la pausa |
-| **2026.12.05a** | **Última.** Cierre automático a las 12 h sin turno o flexible; las horas contadas no pasan del turno salvo horas extra preautorizadas (Usuarios) o horario flexible; columna «Exceso sin autorizar» en informes. Migración 033 |
+| **2026.12.06a** | **Última.** Endurecimiento: redes permitidas con IP exacta, escapado en nóminas y calendario, avisos push solo a servicios de navegadores (máx. 10 por persona), comprobación del emisor en Google, sesión estricta, límite de tamaño al importar Excel. Sin migraciones nuevas; incluye lo de 05a |
+| 2026.12.05a | Cierre automático a las 12 h sin turno o flexible; las horas contadas no pasan del turno salvo horas extra preautorizadas (Usuarios) o horario flexible; columna «Exceso sin autorizar» en informes. Migración 033 |
 
 `inda-esquema.sql`: esquema completo de la base de datos (para instalar desde cero).
