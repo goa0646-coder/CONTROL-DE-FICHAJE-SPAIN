@@ -23,6 +23,9 @@ function leer_libro(string $ruta, string $ext): array
     if (!class_exists('ZipArchive')) throw new DomainException('Este servidor no puede abrir .xlsx: guárdalo como CSV en Excel y súbelo.');
     $z = new ZipArchive();
     if ($z->open($ruta) !== true) throw new DomainException('El archivo no es un Excel válido.');
+    $total = 0; // Un .xlsx es un ZIP: se limita lo que ocupa descomprimido (bomba de compresión).
+    for ($i = 0; $i < $z->numFiles; $i++) $total += $z->statIndex($i)['size'] ?? 0;
+    if ($total > 100 * 1024 * 1024) throw new DomainException('El Excel es demasiado grande. Guárdalo como CSV.');
     $x = fn(string $n) => ($c = $z->getFromName($n)) === false ? null : (($r = simplexml_load_string($c, 'SimpleXMLElement', LIBXML_NONET)) === false ? null : $r);
     // Algunos programas (p. ej. la exportación de Woffu) escriben las etiquetas con prefijo (x:row): se lee por espacio de nombres.
     $m = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';

@@ -105,6 +105,9 @@ class HorariosTest extends Base
         $this->assertTrue(ip_permitida('', '1.2.3.4'));
         $this->assertTrue(ip_permitida('88.1.2.3, 10.0.', '10.0.5.6'));
         $this->assertFalse(ip_permitida('88.1.2.3, 10.0.', '11.0.5.6'));
+        $this->assertTrue(ip_permitida('88.1.2.3', '88.1.2.3'));
+        $this->assertFalse(ip_permitida('88.1.2.3', '88.1.2.30'));
+        $this->assertFalse(ip_permitida('88.1.2.3', '88.1.2.3.9'));
         $c = $this->centro();
         $this->db->exec("UPDATE centros SET ips = '88.1.2.3' WHERE id = $c");
         $u = $this->usuario(['centro_id' => $c]);

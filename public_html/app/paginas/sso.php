@@ -36,6 +36,7 @@ $partes = explode('.', $r['id_token'] ?? '');
 $c = count($partes) === 3 ? json_decode(base64_decode(strtr($partes[1], '-_', '+/')), true) : null;
 $email = mb_strtolower((string)($c['email'] ?? $c['preferred_username'] ?? ''));
 if (!$c || $c['aud'] !== $s['cliente_id'] || ($c['nonce'] ?? '') !== $esperado['nonce'] || ($c['exp'] ?? 0) < time()
+    || (!$ms && !in_array($c['iss'] ?? '', ['https://accounts.google.com', 'accounts.google.com'], true))
     || ($ms ? strcasecmp($c['tid'] ?? '', $s['tenant']) !== 0 : empty($c['email_verified'])) || !filter_var($email, FILTER_VALIDATE_EMAIL)) $fallo('No se pudo comprobar tu cuenta.');
 
 $u = consulta(db(), 'SELECT * FROM usuarios WHERE email = ?', [$email])->fetch();

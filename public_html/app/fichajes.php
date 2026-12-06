@@ -107,12 +107,12 @@ function hash_fichaje(array $f): string
     return hash('sha256', implode('|', $partes));
 }
 
-// $lista: prefijos separados por comas o espacios ("" = cualquier red). Ej.: "88.12.34.5, 10.0.".
+// $lista: IP completas (exactas) o inicios de IP ("" = cualquier red). Ej.: "88.12.34.5, 10.0.".
 function ip_permitida(string $lista, string $ip): bool
 {
     $prefijos = preg_split('/[\s,]+/', trim($lista), -1, PREG_SPLIT_NO_EMPTY);
     if (!$prefijos) return true;
-    foreach ($prefijos as $p) if ($ip !== '' && str_starts_with($ip, $p)) return true;
+    foreach ($prefijos as $p) if ($ip !== '' && ($ip === $p || (!filter_var($p, FILTER_VALIDATE_IP) && str_starts_with($ip, $p)))) return true; // una IP completa se compara exacta
     return false;
 }
 

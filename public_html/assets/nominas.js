@@ -76,19 +76,20 @@
     }
   });
 
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   function pintar() {
-    const opciones = '<option value="">— Elegir persona —</option>' + personas.map(p => `<option value="${p.id}">${p.nombre.replace(/</g, '&lt;')}${p.dni ? ' · ' + p.dni : ''}</option>`).join('');
+    const opciones = '<option value="">— Elegir persona —</option>' + personas.map(p => `<option value="${p.id}">${esc(p.nombre)}${p.dni ? ' · ' + esc(p.dni) : ''}</option>`).join('');
     const t = $('[data-tabla]');
     t.innerHTML = '<tr><th>Páginas</th><th>Leído por la IA</th><th>Persona</th><th>Título</th><th></th></tr>';
     grupos.forEach((g, i) => {
       const [a, m] = g.periodo.split('-');
       g.titulo = $('[data-titulo]').value.trim() || (g.periodo ? `Nómina ${meses[+m - 1]} ${a}` : 'Nómina');
       const tr = document.createElement('tr');
-      tr.innerHTML = `<td>${g.partes.map(p => p.etiqueta).join(', ')}</td>
-        <td>${g.error ? '<span class="error">' + g.error + '</span>' : [g.nombre, g.dni, g.periodo].filter(Boolean).join(' · ') || '—'}
+      tr.innerHTML = `<td>${g.partes.map(p => esc(p.etiqueta)).join(', ')}</td>
+        <td>${g.error ? '<span class="error">' + esc(g.error) + '</span>' : [g.nombre, g.dni, g.periodo].filter(Boolean).map(esc).join(' · ') || '—'}
           ${g.por ? `<br><small class="nota">emparejado por ${g.por === 'dni' ? 'DNI' : 'nombre'}</small>` : ''}</td>
         <td><select data-i="${i}">${opciones}</select></td>
-        <td><input data-t="${i}" value="${g.titulo.replace(/"/g, '&quot;')}"></td>
+        <td><input data-t="${i}" value="${esc(g.titulo)}"></td>
         <td><a href="#" data-ver="${i}">Ver</a> <span data-estado="${i}"></span></td>`;
       tr.querySelector('select').value = g.uid || '';
       if (!g.uid) tr.querySelector('select').classList.add('falta');

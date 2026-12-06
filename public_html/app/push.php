@@ -58,7 +58,7 @@ function enviar_push(PDO $db, int $uid): int
     $ok = 0;
     foreach ($subs as $s) {
         $ch = curl_init($s['endpoint']);
-        curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => '', CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 5,
+        curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => '', CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 5, CURLOPT_FOLLOWLOCATION => false, CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
             CURLOPT_HTTPHEADER => ['TTL: 86400', 'Urgency: normal', 'Authorization: vapid t=' . jwt_vapid($pem, $s['endpoint'], config()['correo_desde'] ?? 'admin@localhost') . ", k=$pub"]]);
         curl_exec($ch);
         $codigo = curl_getinfo($ch, CURLINFO_HTTP_CODE);
@@ -69,10 +69,17 @@ function enviar_push(PDO $db, int $uid): int
     return $ok;
 }
 
+// Solo los servicios push de los navegadores (evita usar el cron para llamar a cualquier URL).
+function host_push_valido(string $host): bool
+{
+    return (bool)preg_match('/(^|\.)(googleapis\.com|mozilla\.com|windows\.com|apple\.com)$/i', $host);
+}
+
 function suscribir_push(PDO $db, int $uid, string $endpoint): void
 {
     $p = parse_url($endpoint);
-    if (($p['scheme'] ?? '') !== 'https' || empty($p['host']) || strlen($endpoint) > 700) throw new DomainException('Suscripción no válida.');
+    if (($p['scheme'] ?? '') !== 'https' || empty($p['host']) || isset($p['port']) || strlen($endpoint) > 700 || !host_push_valido($p['host'])) throw new DomainException('Suscripción no válida.');
+    if (consulta($db, 'SELECT COUNT(*) FROM suscripciones_push WHERE usuario_id = ? AND endpoint_hash <> ?', [$uid, hash('sha256', $endpoint)])->fetchColumn() >= 10) throw new DomainException('Demasiados dispositivos con avisos.');
     consulta($db, 'INSERT INTO suscripciones_push (usuario_id, endpoint, endpoint_hash, creado_utc) VALUES (?, ?, ?, ?)
         ON DUPLICATE KEY UPDATE usuario_id = VALUES(usuario_id)', [$uid, $endpoint, hash('sha256', $endpoint), ahora()]);
 }

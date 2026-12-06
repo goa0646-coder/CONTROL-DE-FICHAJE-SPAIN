@@ -197,7 +197,7 @@ for (const dlg of document.querySelectorAll('dialog.elegir-turno')) {
     const act = dlg.querySelector('[data-actual]');
     if (act) act.textContent = td.title ? 'Ahora: ' + td.title : '';
     const suyos = turnos.filter(t => dep && t.dep == dep), otros = turnos.filter(t => !(dep && t.dep == dep));
-    const lista = l => l.map(t => boton(t.id, esc(t.letra || '·'), t.color, esc(t.nombre), t.horas)).join('');
+    const lista = l => l.map(t => boton(t.id, esc(t.letra || '·'), esc(t.color || ''), esc(t.nombre), esc(t.horas || ''))).join('');
     ops.innerHTML = boton('L', 'D', '#9ca3af', 'Descanso', '') + boton('', '↺', '#9ca3af', 'Su horario habitual', '')
       + (suyos.length ? '<p class="grupo-op">Su departamento</p>' + lista(suyos) : '') + (otros.length ? `<p class="grupo-op">${suyos.length ? 'Otros turnos' : 'Turnos'}</p>` + lista(otros) : '')
       + (turnos.length ? '' : '<p class="nota">No hay turnos creados. Ve a Horarios → «Cargar los turnos de la residencia».</p>');
