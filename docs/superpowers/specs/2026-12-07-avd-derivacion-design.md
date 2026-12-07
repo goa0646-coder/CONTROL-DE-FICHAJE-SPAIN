@@ -55,3 +55,8 @@ Documento de texto/imprimible que AURE genera a partir de lo apuntado:
 Propuesta mía: un documento por turno (mañana, tarde, noche) y el informe del día como unión de los tres; se genera al cierre del turno y también a petición. Contrato nuevo INDA↔AURE: AURE solo lee `fichajes` y `usuarios` de INDA, y INDA lo vigila con una prueba.
 
 **Decisión del dueño (07/12/2026):** un informe **por turno** (mañana, tarde, noche); el resumen del día es la unión de los tres. Pendiente: plan detallado y aprobación final de la entrega 3, que irá cuando AURE termine las tareas 4–9.
+
+### Entrega 3 · Libro diario por turno (concretado el 07/12/2026)
+Una hoja imprimible por turno con: (1) quién trabajó (fichajes de INDA, entrada y salida); (2) datos relevantes (resumen AVD y curas); (3) lo no habitual (anomalías, incidencias, caídas, notas de enfermería); (4) para el turno siguiente (citas externas, pendientes, avisos); (5) aportaciones del personal.
+- **Autoría:** cada aportación y cada nota lleva el nombre de la persona que la escribió, tomado de su sesión en el servidor (nunca de un campo que se pueda teclear), más fecha y hora del servidor. No se edita ni se borra; una corrección es una aportación nueva que la cita.
+- Reutiliza `relevos_guardia`, `citas_externas`, `incidencias`, `notas_enfermeria` y `avd_apuntes`. Sin Google Drive (no hay dependencias externas ni datos de salud fuera del hosting): ver, imprimir y descargar PDF desde la app. Pendiente de confirmación del dueño.
