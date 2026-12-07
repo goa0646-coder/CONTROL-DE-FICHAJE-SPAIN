@@ -53,3 +53,5 @@ Documento de texto/imprimible que AURE genera a partir de lo apuntado:
 2. **Resumen de lo realizado** (AVD por familia y módulo, anomalías y pendientes, más curas, incidencias y notas del turno).
 3. **Aportaciones del personal**: cada trabajador del turno puede añadir un texto o pedir un informe adicional; queda con su nombre y hora, y no se edita ni se borra.
 Propuesta mía: un documento por turno (mañana, tarde, noche) y el informe del día como unión de los tres; se genera al cierre del turno y también a petición. Contrato nuevo INDA↔AURE: AURE solo lee `fichajes` y `usuarios` de INDA, y INDA lo vigila con una prueba.
+
+**Decisión del dueño (07/12/2026):** un informe **por turno** (mañana, tarde, noche); el resumen del día es la unión de los tres. Pendiente: plan detallado y aprobación final de la entrega 3, que irá cuando AURE termine las tareas 4–9.
