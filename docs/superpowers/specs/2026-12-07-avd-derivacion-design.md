@@ -13,11 +13,11 @@ Por qué: el análisis del informe de tareas (8.747 apuntes, 56 residentes, 22 t
 
 ## Entrega 1 · AVD núcleo
 **Dentro:**
-- Pantalla móvil `?p=avd`: lista por planta y habitación (habitación doble = pestañas de cama), filtro por turno según la hora, resto plegado en «Otras tareas».
+- Pantalla móvil `?p=avd`: lista por módulo (100, 200, 300) y habitación (habitación doble = pestañas de cama), filtro por turno según la hora, resto plegado en «Otras tareas».
 - 16 actividades en 5 familias (Eliminación, Nutrición, Higiene, Movilidad, Rondas y cierre), con parámetros en botones grandes (sin desplegables nativos ni teclado) y micro-etiquetas que sustituyen el texto libre. Nunca se guarda un apunte sin parámetro.
 - Combos de un toque (p. ej. comida + bocas + pañal) y guardado en lote con un identificador de visita.
 - Memoria por residente: perfil fijo (bocas, aseo, revisión final, limpieza de ayudas) = último valor; ingestas, hidratación, micción, deposición, pañal = «normal» por defecto, y si el último fue anómalo se ofrece mantenerlo o pasar a normal; cambio postural = rotación automática mostrando el anterior y hace cuánto.
-- Modo «Ronda de noche»: todas las camas de la planta con un solo botón «Todo OK» por fila.
+- Modo «Ronda de noche»: todas las camas del módulo con un solo botón «Todo OK» por fila.
 - «Deshacer (5 s)» tras guardar; después, anulación (no se borra nada: el apunte queda marcado como anulado).
 - 4 banderas en la ficha del residente (pauta postural, usa pañal, control de diuresis, resopón diabético) para no mostrar botones que no le tocan.
 - Permiso nuevo `avd` («Apunte rápido AVD») en Competencias: por defecto médico, enfermero y auxiliar; el administrador siempre; el resto, persona a persona.
