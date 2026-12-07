@@ -1,6 +1,6 @@
 # Módulo AVD («Apunte de bolsillo») y derivación para todo el personal de INDA
 
-Estado: **pendiente de aprobación del dueño**. Se construye en el repo de AURE (su sesión); INDA solo toca el enlace del menú. Sin datos reales en ningún repo.
+Estado: **entregas 1 y 2 aprobadas por el dueño el 07/12/2026**; la entrega 3 es un borrador pendiente de aprobación. Se construye en el repo de AURE (su sesión); INDA solo toca el enlace del menú. Sin datos reales en ningún repo.
 
 ## Intención
 Sustituir el registro de tareas de Helpnex en planta: el auxiliar apunta por **visita a habitación**, desde el móvil, en pocos toques y sin dejar apuntes vacíos. Segundo encargo: que cualquier persona con cuenta en INDA (salvo Inspección) pueda hacer el informe de derivación hospitalaria.
@@ -13,7 +13,7 @@ Por qué: el análisis del informe de tareas (8.747 apuntes, 56 residentes, 22 t
 
 ## Entrega 1 · AVD núcleo
 **Dentro:**
-- Pantalla móvil `?p=avd`: lista por módulo (100, 200, 300) y habitación (habitación doble = pestañas de cama), filtro por turno según la hora, resto plegado en «Otras tareas».
+- Pantalla móvil `?p=avd`, con la **pestaña Residentes primero** (foto solo con el permiso `residentes`, nombre, habitación pequeña, buscador y filtro por módulo) para apuntar a una persona suelta; después la lista por módulo (100, 200, 300) y habitación (habitación doble = pestañas de cama), filtro por turno según la hora, resto plegado en «Otras tareas».
 - 16 actividades en 5 familias (Eliminación, Nutrición, Higiene, Movilidad, Rondas y cierre), con parámetros en botones grandes (sin desplegables nativos ni teclado) y micro-etiquetas que sustituyen el texto libre. Nunca se guarda un apunte sin parámetro.
 - Combos de un toque (p. ej. comida + bocas + pañal) y guardado en lote con un identificador de visita.
 - Memoria por residente: perfil fijo (bocas, aseo, revisión final, limpieza de ayudas) = último valor; ingestas, hidratación, micción, deposición, pañal = «normal» por defecto, y si el último fue anómalo se ofrece mantenerlo o pasar a normal; cambio postural = rotación automática mostrando el anterior y hace cuánto.
@@ -46,3 +46,10 @@ Filtro horario por turno incluido en la entrega 1; la «Ronda de noche» va en l
 
 ## Para el constructor
 Nombres exactos de actividades, textos de botones y orden de las pantallas; el mapa de habitaciones y camas se toma de lo que ya hay en AURE; pruebas con residentes inventados.
+
+## Entrega 3 (borrador, pendiente de aprobación) · Informe diario de turno
+Documento de texto/imprimible que AURE genera a partir de lo apuntado:
+1. **Quién estuvo en turno**, sacado del registro de fichajes de INDA (misma base de datos): nombre, hora de entrada y de salida.
+2. **Resumen de lo realizado** (AVD por familia y módulo, anomalías y pendientes, más curas, incidencias y notas del turno).
+3. **Aportaciones del personal**: cada trabajador del turno puede añadir un texto o pedir un informe adicional; queda con su nombre y hora, y no se edita ni se borra.
+Propuesta mía: un documento por turno (mañana, tarde, noche) y el informe del día como unión de los tres; se genera al cierre del turno y también a petición. Contrato nuevo INDA↔AURE: AURE solo lee `fichajes` y `usuarios` de INDA, y INDA lo vigila con una prueba.
