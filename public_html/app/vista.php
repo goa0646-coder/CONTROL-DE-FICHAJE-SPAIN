@@ -47,6 +47,23 @@ function icono(string $n): string
     return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">' . (ICONOS[$n] ?? ICONOS['mas']) . '</svg>';
 }
 
+// >>> AURE (fragmento que se inserta en app/vista.php de INDA, antes de menu_de)
+// ¿Esta persona puede entrar en AURE? Administradores de INDA: siempre. El resto: solo si en AURE (comparte BD) tiene un rol
+// distinto de «sin_acceso» o alguna competencia concedida. Si AURE no está instalado, no se ofrece.
+function aure_acceso(PDO $db, array $u): bool
+{
+    if (!is_file(dirname(__DIR__) . '/aure/index.php')) return false;
+    if ($u['rol'] === 'admin') return true;
+    try {
+        return (bool)consulta($db, "SELECT 1 FROM aure_usuarios a WHERE a.email = ? AND a.activo = 1
+            AND (a.rol <> 'sin_acceso' OR EXISTS (SELECT 1 FROM competencias_usuario c WHERE c.usuario_id = a.id AND c.concedido = 1)) LIMIT 1",
+            [mb_strtolower((string)$u['email'])])->fetchColumn();
+    } catch (Throwable) {
+        return false;
+    }
+}
+// <<< AURE
+
 // Menú por grupos según el rol y los permisos: [grupo => [página => texto]].
 function menu_de(array $u): array
 {
@@ -83,6 +100,9 @@ function menu_de(array $u): array
     if (in_array($r, ['admin', 'inspeccion'], true)) $a['auditoria'] = 'Auditoría';
     if ($r === 'admin') $a['diagnostico'] = 'Diagnóstico';
     if ($r === 'admin') $a['protocolo'] = 'Protocolo Inspección';
+    if (aure_acceso(db(), $u)) { // AURE: administración, o quien tenga acceso concedido en AURE
+        if ($r === 'admin') $a['aure'] = 'AURE'; else $g['AURE'] = ['aure' => 'AURE'];
+    }
     if ($a) $g['Administración'] = $a;
     return $g;
 }
