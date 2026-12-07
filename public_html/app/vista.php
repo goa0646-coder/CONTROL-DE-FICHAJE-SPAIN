@@ -53,7 +53,7 @@ function icono(string $n): string
 function aure_acceso(PDO $db, array $u): bool
 {
     if (!is_file(dirname(__DIR__) . '/aure/index.php')) return false;
-    if ($u['rol'] === 'admin') return true;
+    if ($u['rol'] !== 'inspeccion') return true; // toda cuenta activa (la derivación hospitalaria es para todo el personal)
     try {
         return (bool)consulta($db, "SELECT 1 FROM aure_usuarios a WHERE a.email = ? AND a.activo = 1
             AND (a.rol <> 'sin_acceso' OR EXISTS (SELECT 1 FROM competencias_usuario c WHERE c.usuario_id = a.id AND c.concedido = 1)) LIMIT 1",
