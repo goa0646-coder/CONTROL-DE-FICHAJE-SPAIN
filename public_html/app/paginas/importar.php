@@ -16,8 +16,8 @@ if (isset($_GET['informe'])) {
     header('Content-Disposition: attachment; filename="INDA-informe-importacion-' . local(ahora(), 'Y-m-d') . '.csv"');
     $out = fopen('php://output', 'w');
     fwrite($out, "\xEF\xBB\xBF");
-    fputcsv($out, ['Sección', 'Hoja', 'Fila', 'Persona', 'Día', 'Valor', 'Qué pasa'], ';');
-    foreach ($filas as $f) fputcsv($out, $f, ';');
+    csv_fila($out, ['Sección', 'Hoja', 'Fila', 'Persona', 'Día', 'Valor', 'Qué pasa']);
+    foreach ($filas as $f) csv_fila($out, $f);
     exit;
 }
 if (es_post()) {

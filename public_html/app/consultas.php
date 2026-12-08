@@ -134,9 +134,9 @@ function gemini_llamar(array $cuerpo): array
     $txt = curl_exec($ch);
     $err = curl_error($ch);
     curl_close($ch);
-    if ($txt === false) throw new DomainException("No se pudo conectar con Gemini ($err).");
+    if ($txt === false) { error_log("INDA Gemini: $err"); throw new DomainException('No se pudo conectar con la IA.'); }
     $r = json_decode($txt, true) ?: [];
-    if (isset($r['error'])) throw new DomainException('Gemini: ' . ($r['error']['message'] ?? 'error'));
+    if (isset($r['error'])) { error_log('INDA Gemini: ' . ($r['error']['message'] ?? 'error')); throw new DomainException('La IA no está disponible ahora. Inténtalo más tarde.'); }
     return $r;
 }
 

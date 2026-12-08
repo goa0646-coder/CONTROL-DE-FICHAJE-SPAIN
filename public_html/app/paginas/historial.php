@@ -54,9 +54,9 @@ if (isset($_GET['csv'])) {
     header('Content-Disposition: attachment; filename="registro-' . preg_replace('/\W/', '', $u['num_empleado'] ?: $u['id']) . "-$mes.csv\"");
     $out = fopen('php://output', 'w');
     fwrite($out, "\xEF\xBB\xBF"); // BOM para que Excel lea los acentos
-    fputcsv($out, ['Empleado', 'DNI', 'Fecha', 'Hora', 'Tipo', 'Motivo', 'Origen', 'Zona', 'Estado', 'Corrección nº'], ';');
+    csv_fila($out, ['Empleado', 'DNI', 'Fecha', 'Hora', 'Tipo', 'Motivo', 'Origen', 'Zona', 'Estado', 'Corrección nº']);
     foreach ($fichajes as $f) {
-        fputcsv($out, [nombre($u), $u['dni'], local($f['momento_utc'], 'd/m/Y'), local($f['momento_utc'], 'H:i:s'), TIPOS[$f['tipo']], $f['motivo'] ?? '',
+        csv_fila($out, [nombre($u), $u['dni'], local($f['momento_utc'], 'd/m/Y'), local($f['momento_utc'], 'H:i:s'), TIPOS[$f['tipo']], $f['motivo'] ?? '',
             $f['origen'], $f['zona'] ?? '', $f['anulado'] ? 'anulado' : 'válido', $f['correccion_id'] ?? ''], ';');
     }
     exit;

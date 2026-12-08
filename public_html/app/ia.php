@@ -59,7 +59,7 @@ function ia_peticion(string $tarea, ?string $datos, ?string $mime, string $texto
 
 function ia_respuesta(array $r): array
 {
-    if (isset($r['error'])) throw new DomainException('Gemini: ' . ($r['error']['message'] ?? 'error'));
+    if (isset($r['error'])) { error_log('INDA Gemini: ' . ($r['error']['message'] ?? 'error')); throw new DomainException('La IA no está disponible ahora. Inténtalo más tarde.'); }
     $txt = $r['candidates'][0]['content']['parts'][0]['text'] ?? null;
     $d = $txt !== null ? json_decode($txt, true) : null;
     if (!is_array($d)) throw new DomainException('La IA no ha podido leer el documento. Prueba con una foto más nítida.');
@@ -82,7 +82,7 @@ function ia_leer(string $tarea, ?array $f): array
     $txt = curl_exec($ch);
     $err = curl_error($ch);
     curl_close($ch);
-    if ($txt === false) throw new DomainException("No se pudo conectar con Gemini ($err).");
+    if ($txt === false) { error_log("INDA Gemini: $err"); throw new DomainException('No se pudo conectar con la IA.'); }
     return ia_validar($tarea, ia_respuesta(json_decode($txt, true) ?: []));
 }
 

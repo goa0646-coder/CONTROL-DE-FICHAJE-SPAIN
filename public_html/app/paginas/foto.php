@@ -9,4 +9,6 @@ if (!$ruta || !is_file($ruta)) {
 }
 header('Content-Type: ' . (['png' => 'image/png', 'jpg' => 'image/jpeg', 'webp' => 'image/webp'][pathinfo($ruta, PATHINFO_EXTENSION)] ?? 'application/octet-stream'));
 header('Cache-Control: private, max-age=604800');
+header('X-Content-Type-Options: nosniff');
+session_write_close(); // no bloquea otras peticiones del usuario mientras se envía el archivo
 readfile($ruta);

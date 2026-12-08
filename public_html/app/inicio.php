@@ -4,7 +4,7 @@ declare(strict_types=1);
 date_default_timezone_set('UTC');
 const ZONA = 'Europe/Madrid';
 // Versión que se ve abajo en el menú: sirve para comprobar que el servidor tiene la última subida.
-const VERSION = '2026.12.07a';
+const VERSION = '2026.12.08a';
 
 // Dirección de un archivo de assets con su fecha: así el navegador y el móvil no usan uno viejo de su caché.
 function asset(string $ruta): string
@@ -235,4 +235,11 @@ function requiere(string ...$roles): array
 function inicio_de(array $u): string
 {
     return match ($u['rol']) { 'inspeccion' => 'equipo', 'responsable', 'admin' => 'panel', default => 'fichar' };
+}
+
+// CSV que Excel no ejecuta: un texto que empieza por = + - @ se marca con ' (los números negativos como -0:30 se dejan).
+function csv_fila($out, array $fila, string $sep = ';'): void
+{
+    foreach ($fila as &$v) if (is_string($v) && preg_match('/^[=+\-@\t\r]/', $v) && !preg_match('/^-[\d:.,]+$/', $v)) $v = "'" . $v;
+    fputcsv($out, $fila, $sep);
 }
