@@ -6,3 +6,4 @@ config-inda.php
 .phpunit.cache/
 /inda-archivos/
 clave-datos-inda.key
+video/salida/

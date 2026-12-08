@@ -25,3 +25,4 @@ Uso real desde el **1/12/2026**, en paralelo con el sistema anterior durante la 
 | 27/11/2026 | Antigravity | Fix: Bugs SMTP (inyección CRLF) y tipos de ausencia consumidos sin límite anual en listado saldos | PR #67 |
 | 27/11/2026 | Claude Code | Auditoría y arreglo del parche 27e: migración 031 en MariaDB, cachés con datos viejos, bolsa congelada, hora de los avisos, importar Excel, cron sin recordatorios ni Diagnóstico | 2026.11.27f |
 | 30/11/2026 | Claude Code | Turno partido: casilla «Excepción de horas diarias» por turno (migración 032) y horas descontando la pausa | 2026.11.30a |
+- Vídeos (grabación de pantalla, solo scripts): carpeta `video/` (semilla con datos inventados + Playwright/ffmpeg). No entra en el ZIP. Sin app tocada.
