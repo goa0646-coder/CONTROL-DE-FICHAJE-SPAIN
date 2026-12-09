@@ -30,6 +30,9 @@ class MesTrabajadorTest extends Base
         consulta($this->db, "REPLACE INTO ajustes VALUES ('vision_dias', '30')");
         $this->assertSame(date('Y-m-d', strtotime(local(ahora(), 'Y-m-d') . ' +30 days')), limite_vision($this->db, $e));
         $this->assertNull(limite_vision($this->db, $r), 'responsables lo ven todo');
+        consulta($this->db, "REPLACE INTO ajustes VALUES ('vision_dias', '7')");
+        $this->assertSame(date('Y-m-d', strtotime(local(ahora(), 'Y-m-d') . ' +7 days')), limite_vision($this->db, $e), 'bloqueo semanal');
+        $this->assertArrayHasKey(7, VISION_DIAS);
         consulta($this->db, "REPLACE INTO ajustes VALUES ('vision_dias', '0')");
         $this->assertNull(limite_vision($this->db, $e), 'sin límite');
     }

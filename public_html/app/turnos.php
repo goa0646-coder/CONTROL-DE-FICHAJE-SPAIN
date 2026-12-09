@@ -316,7 +316,7 @@ function borrar_cuadrante(PDO $db, array $uids, string $desde, string $hasta): i
     return consulta($db, 'DELETE FROM planificacion WHERE fecha BETWEEN ? AND ? AND usuario_id IN (' . implode(',', array_fill(0, count($uids), '?')) . ')', [$desde, $hasta, ...$uids])->rowCount();
 }
 
-const VISION_DIAS = [0 => 'Sin límite', 30 => '30 días', 60 => '60 días', 120 => '120 días', 365 => '365 días'];
+const VISION_DIAS = [0 => 'Sin límite', 7 => '7 días (una semana)', 14 => '14 días', 30 => '30 días', 60 => '60 días', 120 => '120 días', 365 => '365 días'];
 
 // Último día que un empleado puede ver de su planificación (o null si no hay límite o no es empleado).
 function limite_vision(PDO $db, ?array $quien): ?string
