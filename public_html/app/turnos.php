@@ -277,7 +277,7 @@ function mes_trabajador(PDO $db, array $u, string $mes, string $pagina, bool $cl
     $usados = [];
     foreach ($cal as $f => $c) {
         // Más allá del límite de visión: el día existe (se puede pedir una ausencia) pero sin turno.
-        if ($lim && $f > $lim) {
+        if (fecha_oculta($db, function_exists('usuario_actual') ? usuario_actual() : null, $f)) {
             $toca = $clic && $pagina === 'ausencias';
             $h .= '<div class="dia oculto' . ($toca ? ' tocable' : '') . '" title="Aún no publicado"' . ($toca ? ' data-fecha="' . $f . '" role="button" tabindex="0"' : '') . '><span class="num">' . (int)substr($f, 8) . '</span><b></b><small>Aún no publicado</small></div>';
             continue;
@@ -319,9 +319,26 @@ function borrar_cuadrante(PDO $db, array $uids, string $desde, string $hasta): i
 const VISION_DIAS = [0 => 'Sin límite', 7 => '7 días (una semana)', 14 => '14 días', 30 => '30 días', 60 => '60 días', 120 => '120 días', 365 => '365 días'];
 
 // Último día que un empleado puede ver de su planificación (o null si no hay límite o no es empleado).
+// Cuenta los «días por delante» y también «ocultar desde» cuando no tiene fecha final (de ahí en adelante, oculto).
 function limite_vision(PDO $db, ?array $quien): ?string
 {
-    $n = (int)ajuste($db, 'vision_dias');
-    if (!$n || !$quien || $quien['rol'] !== 'empleado') return null;
-    return date('Y-m-d', strtotime(local(ahora(), 'Y-m-d') . " +$n days"));
+    if (!$quien || $quien['rol'] !== 'empleado') return null;
+    $lim = null;
+    if ($n = (int)ajuste($db, 'vision_dias')) $lim = date('Y-m-d', strtotime(local(ahora(), 'Y-m-d') . " +$n days"));
+    [$d, $h] = [(string)ajuste($db, 'oculto_desde'), (string)ajuste($db, 'oculto_hasta')];
+    if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) && $h === '') {
+        $antes = date('Y-m-d', strtotime("$d -1 day"));
+        $lim = $lim === null ? $antes : min($lim, $antes);
+    }
+    return $lim;
+}
+
+// ¿Esa fecha está oculta para este empleado? (más allá del límite, o dentro del tramo «ocultar desde … hasta …»)
+function fecha_oculta(PDO $db, ?array $quien, string $f): bool
+{
+    if (!$quien || $quien['rol'] !== 'empleado') return false;
+    $lim = limite_vision($db, $quien);
+    if ($lim !== null && $f > $lim) return true;
+    [$d, $h] = [(string)ajuste($db, 'oculto_desde'), (string)ajuste($db, 'oculto_hasta')];
+    return preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) && $f >= $d && ($h === '' || $f <= $h);
 }

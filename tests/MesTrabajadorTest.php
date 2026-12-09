@@ -37,6 +37,22 @@ class MesTrabajadorTest extends Base
         $this->assertNull(limite_vision($this->db, $e), 'sin límite');
     }
 
+    public function testOcultarFechasDesdeHasta(): void
+    {
+        $e = $this->usuario();
+        $r = $this->usuario(['rol' => 'responsable']);
+        foreach (['vision_dias' => '0', 'oculto_desde' => '2099-01-01', 'oculto_hasta' => ''] as $k => $v) consulta($this->db, 'REPLACE INTO ajustes VALUES (?, ?)', [$k, $v]);
+        $this->assertTrue(fecha_oculta($this->db, $e, '2099-06-01'), 'de esa fecha en adelante');
+        $this->assertFalse(fecha_oculta($this->db, $e, '2098-12-31'));
+        $this->assertSame('2098-12-31', limite_vision($this->db, $e));
+        $this->assertFalse(fecha_oculta($this->db, $r, '2099-06-01'), 'responsables lo ven todo');
+        consulta($this->db, "REPLACE INTO ajustes VALUES ('oculto_hasta', '2099-01-31')");
+        $this->assertTrue(fecha_oculta($this->db, $e, '2099-01-15'));
+        $this->assertFalse(fecha_oculta($this->db, $e, '2099-02-01'), 'con «hasta» vuelve a verse después');
+        foreach (['oculto_desde', 'oculto_hasta'] as $k) consulta($this->db, 'REPLACE INTO ajustes VALUES (?, ?)', [$k, '']);
+        $this->assertFalse(fecha_oculta($this->db, $e, '2099-06-01'));
+    }
+
     public function testBorrarCuadranteEntreFechasSoloDeEsasPersonasYDesdeHoy(): void
     {
         $m = $this->horario([1, 2, 3, 4, 5], '07:00', '15:00');

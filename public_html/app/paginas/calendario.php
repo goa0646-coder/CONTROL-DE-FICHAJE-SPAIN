@@ -71,7 +71,7 @@ cabecera('Calendario', $yo);
 <?php endif ?>
 <?php if (!$jefe):
     $lim = limite_vision(db(), $yo);
-    $mio = array_filter($cals[$yo['id']], fn($f) => !$lim || $f <= $lim, ARRAY_FILTER_USE_KEY);
+    $mio = array_filter($cals[$yo['id']], fn($f) => !fecha_oculta(db(), $yo, $f), ARRAY_FILTER_USE_KEY);
     $trabajo = array_filter($mio, fn($c) => $c['turno'] > 0 && !$c['ausencia']);
     $aus = array_filter($mio, fn($c) => $c['ausencia'] && $c['ausencia']['minutos'] === null); ?>
 <div class="cifras">

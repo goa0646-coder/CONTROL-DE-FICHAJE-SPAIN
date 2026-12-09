@@ -31,7 +31,14 @@ if (es_post()) {
         $n = (int)($_POST['vision_dias'] ?? 0);
         consulta(db(), 'REPLACE INTO ajustes VALUES (?, ?)', ['vision_dias', (string)(isset(VISION_DIAS[$n]) ? $n : 0)]);
         auditar(db(), (int)$yo['id'], 'vision_dias', (string)$n);
-        aviso($n ? "Los trabajadores verán sus turnos hasta $n días en adelante." : 'Los trabajadores ven todos sus turnos publicados.');
+        $f = fn($v) => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$v) ? $v : '';
+        [$d, $h] = [$f($_POST['oculto_desde'] ?? ''), $f($_POST['oculto_hasta'] ?? '')];
+        if ($d === '') $h = '';
+        if ($h !== '' && $h < $d) $h = $d;
+        consulta(db(), 'REPLACE INTO ajustes VALUES (?, ?)', ['oculto_desde', $d]);
+        consulta(db(), 'REPLACE INTO ajustes VALUES (?, ?)', ['oculto_hasta', $h]);
+        auditar(db(), (int)$yo['id'], 'oculto_fechas', "$d – $h");
+        aviso(($n ? "Los trabajadores verán sus turnos hasta $n días en adelante." : 'Los trabajadores ven todos sus turnos publicados.') . ($d ? ' Ocultas para ellos las fechas desde el ' . date('d/m/Y', strtotime($d)) . ($h ? ' hasta el ' . date('d/m/Y', strtotime($h)) : ' en adelante') . '.' : ''));
         redirigir('admin');
     } elseif ($que === 'avisos_trab') {
         consulta(db(), 'REPLACE INTO ajustes VALUES (?, ?)', ['avisos_trabajadores', isset($_POST['avisar']) ? 'si' : 'no']);
@@ -272,6 +279,7 @@ cabecera('Empresa y centros', $yo);
   <?= csrf_campo() ?>
   <h2>Hasta dónde ven los trabajadores su calendario</h2>
   <label>Pueden ver sus turnos hasta <select name="vision_dias"><?= opciones(VISION_DIAS, (int)ajuste(db(), 'vision_dias')) ?></select> en adelante</label>
+  <label>Ocultar las fechas desde <input type="date" name="oculto_desde" value="<?= e(ajuste(db(), 'oculto_desde')) ?>"> hasta <input type="date" name="oculto_hasta" value="<?= e(ajuste(db(), 'oculto_hasta')) ?>"> (sin «hasta» = de esa fecha en adelante)</label>
   <p class="nota">Más allá verán los días como «Aún no publicado»: pueden pedir vacaciones en esas fechas, pero no ven el turno ni proponer cambios. Responsables y administración lo ven todo.</p>
   <button name="que" value="vision" class="secundario">Guardar</button>
 </form>

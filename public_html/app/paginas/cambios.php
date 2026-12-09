@@ -32,7 +32,7 @@ if (es_post()) {
             aviso('Cambio cancelado.');
         } else {
             $lim = limite_vision(db(), $u);
-            if ($lim && max((string)($_POST['fecha'] ?? ''), (string)($_POST['devuelve'] ?? '')) > $lim) throw new DomainException('Solo puedes proponer cambios hasta el ' . date('d/m/Y', strtotime($lim)) . '.');
+            if (fecha_oculta(db(), $u, (string)($_POST['fecha'] ?? '')) || (($_POST['devuelve'] ?? '') !== '' && fecha_oculta(db(), $u, (string)$_POST['devuelve']))) throw new DomainException('Esas fechas aún no están publicadas: no se pueden proponer cambios.');
             pedir_cambio(db(), $u, (int)($_POST['companero'] ?? 0), $_POST['fecha'] ?? '', $_POST['devuelve'] ?? '', $_POST['motivo'] ?? '', isset($_POST['voluntario']));
             aviso('Propuesta enviada. Cuando tu compañero la acepte, la aprobará la empresa.');
         }
