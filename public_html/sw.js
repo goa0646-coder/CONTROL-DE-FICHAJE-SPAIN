@@ -1,5 +1,5 @@
 // Solo cachea la interfaz. Fichar siempre necesita conexión (la hora la pone el servidor).
-const CACHE = 'inda-v12090011';
+const CACHE = 'inda-v12090012';
 const ARCHIVOS = ['assets/estilo.css', 'assets/app.js', 'assets/icono.svg'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS))));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))));
@@ -7,10 +7,9 @@ self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Prom
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || !e.request.url.includes('/assets/')) return;
   e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(r => {
-    const copia = r.clone();
-    caches.open(CACHE).then(c => c.put(e.request, copia));
+    if (r.ok) { const copia = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copia)); }
     return r;
-  }).catch(() => caches.match(e.request)));
+  }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || Response.error())));
 });
 
 // Push sin contenido: se pide a INDA el último aviso.

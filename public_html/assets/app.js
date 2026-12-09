@@ -65,17 +65,23 @@ for (const el of document.querySelectorAll('[data-contador]')) {
 
 // GPS: una sola lectura al pulsar el botón (nunca seguimiento).
 for (const form of document.querySelectorAll('form[data-gps]')) {
+  let ultimo = null; // botón pulsado: respaldo para navegadores que no dan ev.submitter
+  form.addEventListener('click', e => { ultimo = e.target.closest('button') || ultimo; });
   form.addEventListener('submit', ev => {
     const modo = form.dataset.gps;
     if (modo === 'no' || form.dataset.listo) return;
     ev.preventDefault();
-    const boton = ev.submitter;
+    const boton = ev.submitter || ultimo;
+    if (boton) boton.dataset.texto = boton.textContent;
     for (const b of form.querySelectorAll('button')) b.disabled = true;
+    if (boton) boton.textContent = 'Fichando…';
     const enviar = () => {
       form.dataset.listo = '1';
-      const t = document.createElement('input');
-      t.type = 'hidden'; t.name = boton.name; t.value = boton.value;
-      form.append(t);
+      if (boton) {
+        const t = document.createElement('input');
+        t.type = 'hidden'; t.name = boton.name; t.value = boton.value;
+        form.append(t);
+      }
       form.submit();
     };
     if (!navigator.geolocation) return modo === 'obligatorio' ? alert('Tu navegador no permite la ubicación.') : enviar();
@@ -88,8 +94,9 @@ for (const form of document.querySelectorAll('form[data-gps]')) {
       if (modo === 'obligatorio') {
         alert('Para fichar debes permitir la ubicación en tu navegador.');
         for (const b of form.querySelectorAll('button')) b.disabled = false;
+        if (boton) boton.textContent = boton.dataset.texto;
       } else enviar();
-    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+    }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 15000 });
   });
 }
 

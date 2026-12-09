@@ -26,7 +26,8 @@ Cada ZIP es el contenido de `public_html` + `config.ejemplo.php` (sin pruebas, v
 | **2026.12.09h** | Como 09g + móvil: fuentes e imágenes en caché 30 días y texto comprimido. Sin migraciones nuevas |
 | **2026.12.09i** | Como 09h + «Asuntos propios» se desactiva y queda solo «Libre disposición» (6 días); el código AP del Excel pasa a Libre disposición. **Migración 034** (automática) |
 | **2026.12.09j** | Como 09i + móvil/iPhone: barra superior fija (no se mueve con la imagen al abrir desde el icono de inicio). Sin migraciones nuevas |
-| **2026.12.09k** | **Última.** Como 09j + los errores de pantalla del móvil (JavaScript) se guardan en Administración → Diagnóstico con usuario, móvil y página; Diagnóstico enseña si OPcache está activo. Sin migraciones nuevas |
+| **2026.12.09k** | Como 09j + los errores de pantalla del móvil (JavaScript) se guardan en Administración → Diagnóstico con usuario, móvil y página; Diagnóstico enseña si OPcache está activo. Sin migraciones nuevas |
+| **2026.12.09l** | **Última.** Como 09k + si una pantalla de fichar lleva horas abierta y la sesión ha cambiado, ya no sale una página de texto en blanco: vuelve a la app con el aviso «no se ha guardado nada, vuelve a pulsar»; el botón dice «Fichando…» mientras espera el GPS (10 s máx.); caché de la app más robusta; el fichaje no falla si la base de datos corta la transacción. Sin migraciones nuevas |
 | 2026.12.06a | Endurecimiento: redes permitidas con IP exacta, escapado en nóminas y calendario, avisos push solo a servicios de navegadores (máx. 10 por persona), comprobación del emisor en Google, sesión estricta, límite de tamaño al importar Excel. Sin migraciones nuevas; incluye lo de 05a |
 | 2026.12.05a | Cierre automático a las 12 h sin turno o flexible; las horas contadas no pasan del turno salvo horas extra preautorizadas (Usuarios) o horario flexible; columna «Exceso sin autorizar» en informes. Migración 033 |
 

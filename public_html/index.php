@@ -20,6 +20,11 @@ if (!preg_match('/^[a-z]+$/', $p) || !is_file(__DIR__ . "/app/paginas/$p.php")) 
 }
 // api y chat se autentican con token o firma, no con sesión.
 if (es_post() && !in_array($p, ['api', 'chat'], true) && !csrf_ok()) {
+    // Pantalla abierta mucho tiempo (la sesión se renovó): no se guarda nada y se vuelve con un aviso claro, no una página en blanco.
+    if (str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'text/html')) {
+        aviso('La pantalla llevaba mucho tiempo abierta y no se ha guardado nada. Vuelve a pulsar.', 'error');
+        redirigir($p !== 'login' && usuario_actual() ? $p : 'login');
+    }
     http_response_code(400);
     exit('El formulario ha caducado. Vuelve atrás y recarga la página.');
 }

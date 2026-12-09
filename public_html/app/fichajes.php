@@ -83,7 +83,7 @@ function registrar_fichaje(PDO $db, array $u, string $tipo, string $origen, arra
         $db->commit();
         return $id;
     } catch (Throwable $e) {
-        $db->rollBack();
+        if ($db->inTransaction()) $db->rollBack();
         throw $e;
     }
 }
