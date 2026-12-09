@@ -70,6 +70,24 @@ function segundos_nocturnos(array $tramos, int $desde_h = 22, int $hasta_h = 6):
     return $n;
 }
 
+// Quita de una jornada lo trabajado antes de que empiece su turno (fichar pronto no suma horas). $inicio = inicio del turno (segundos Unix).
+function sin_antes_del_turno(array $j, int $inicio): array
+{
+    $tramos = [];
+    $quitado = 0;
+    foreach ($j['tramos'] as [$a, $b]) {
+        if ($a < $inicio) {
+            $quitado += min($b, $inicio) - $a;
+            $a = $inicio;
+        }
+        if ($b > $a) $tramos[] = [$a, $b];
+    }
+    $j['tramos'] = $tramos;
+    $j['trabajado'] -= $quitado;
+    $j['antes_turno'] = $quitado;
+    return $j;
+}
+
 // Resumen por día y total. Las diferencias (bolsa) solo cuentan días ya pasados.
 function resumen(PDO $db, array $u, string $desde, string $hasta): array
 {
@@ -82,6 +100,8 @@ function resumen(PDO $db, array $u, string $desde, string $hasta): array
     foreach (con_pausa_auto(jornadas($todos), $u) as $j) {
         $f = local($j['entrada'], 'Y-m-d');
         if (!isset($dias[$f])) continue;
+        // Sin horas extra preautorizadas (y sin horario flexible) no cuenta lo anterior al inicio del turno.
+        if ($dias[$f]['entrada'] && !$dias[$f]['flexible'] && empty($u['extras_autorizadas'])) $j = sin_antes_del_turno($j, ts_local($f, $dias[$f]['entrada']));
         $dias[$f]['trabajado'] += $j['trabajado'];
         $dias[$f]['nocturno'] += segundos_nocturnos($j['tramos'], (int)$r['noche_desde_h'], (int)$r['noche_hasta_h']);
         $dias[$f]['jornadas'][] = $j;

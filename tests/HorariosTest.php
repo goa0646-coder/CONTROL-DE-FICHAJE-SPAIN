@@ -125,4 +125,28 @@ class HorariosTest extends Base
         registrar_fichaje($this->db, $u, 'entrada', 'quiosco', ['quiosco' => $q, 'ip' => '1.1.1.1']);
         $this->assertEquals('dentro', estado_actual($this->db, $u['id']));
     }
+
+    public function testFicharPronto_UnaHoraAntes_PeroSoloCuentaElHorario(): void
+    {
+        $h = $this->horario([1, 2, 3, 4, 5], '07:00', '15:00');
+        $normal = $this->usuario(['horario_id' => $h]);
+        $extras = $this->usuario(['horario_id' => $h, 'extras_autorizadas' => 1]);
+        foreach ([$normal, $extras] as $u) {
+            $this->fichar($u, 'entrada', '2030-01-07 06:05:00');   // 55 min antes: se deja fichar
+            $this->fichar($u, 'salida', '2030-01-07 14:00:00');
+        }
+        // Sin extras preautorizadas: cuenta desde las 07:00 (7 h), no desde que fichó.
+        $r = resumen($this->db, $normal, '2030-01-07', '2030-01-07');
+        $this->assertSame(7 * 3600, $r['dias']['2030-01-07']['trabajado']);
+        $this->assertSame(0, $r['dias']['2030-01-07']['extra']);
+        // El fichaje original no se toca: sigue a las 06:05 en el registro.
+        $this->assertSame('06:05', local(fichajes_de($this->db, (int)$normal['id'])[0]['momento_utc'], 'H:i'));
+        // Con extras preautorizadas, su tiempo real cuenta (7 h 55).
+        $r = resumen($this->db, $extras, '2030-01-07', '2030-01-07');
+        $this->assertSame(7 * 3600 + 55 * 60, $r['dias']['2030-01-07']['trabajado']);
+        // Más de una hora antes: sigue sin dejar.
+        $otro = $this->usuario(['horario_id' => $h]);
+        $this->expectException(DomainException::class);
+        $this->fichar($otro, 'entrada', '2030-01-08 05:30:00');
+    }
 }

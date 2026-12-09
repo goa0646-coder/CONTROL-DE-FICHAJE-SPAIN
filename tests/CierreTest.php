@@ -58,10 +58,10 @@ class CierreTest extends Base
         $this->db->exec("DELETE FROM ajustes WHERE clave = 'cierre_auto_min'");
         cerrar_jornadas($this->db, a_utc('2030-01-07 16:00:00'));
         $this->assertSame('fuera', estado_actual($this->db, (int)$u['id']));
-        // Entrada: como pronto 10 minutos antes del turno; y quien no tiene que fichar no recibe cierres.
+        // Entrada: como pronto 1 hora antes del turno; y quien no tiene que fichar no recibe cierres.
         $v = $this->usuario(['horario_id' => $this->horario([1, 2, 3, 4, 5], '07:00', '15:00')]);
-        try { $this->fichar($v, 'entrada', '2030-01-08 06:40:00'); $this->fail('20 min antes no'); } catch (DomainException) {}
-        $this->fichar($v, 'entrada', '2030-01-08 06:52:00');
+        try { $this->fichar($v, 'entrada', '2030-01-08 05:40:00'); $this->fail('80 min antes no'); } catch (DomainException) {}
+        $this->fichar($v, 'entrada', '2030-01-08 06:10:00');
         consulta($this->db, 'UPDATE usuarios SET sin_fichaje = 1 WHERE id = ?', [$v['id']]);
         cerrar_jornadas($this->db, a_utc('2030-01-08 18:00:00'));
         $this->assertSame('dentro', estado_actual($this->db, (int)$v['id']));

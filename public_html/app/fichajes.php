@@ -29,6 +29,9 @@ function fichajes_de(PDO $db, int $uid, string $desde = '1970-01-01', string $ha
     return $s->fetchAll();
 }
 
+// Se puede fichar la entrada hasta una hora antes del turno; ese tiempo no cuenta (lo cuenta el horario, ver horarios.php).
+const ANTICIPO_FICHAJE_MIN = 60;
+
 function registrar_fichaje(PDO $db, array $u, string $tipo, string $origen, array $d = [], ?string $ahora = null): int
 {
     $db->beginTransaction();
@@ -39,13 +42,13 @@ function registrar_fichaje(PDO $db, array $u, string $tipo, string $origen, arra
         if (!in_array($tipo, PERMITIDOS[$estado], true)) {
             throw new DomainException('Ese fichaje no es posible ahora (estás ' . ['fuera' => 'fuera', 'dentro' => 'trabajando', 'pausa' => 'en pausa'][$estado] . ').');
         }
-        // Entrada como pronto 10 minutos antes de su turno (solo al fichar la persona; correcciones y sistema, no).
+        // Entrada como pronto 1 hora antes de su turno (solo al fichar la persona; correcciones y sistema, no).
         if ($tipo === 'entrada' && in_array($origen, ['web', 'movil', 'qr', 'quiosco', 'chat', 'api'], true) && empty($u['sin_fichaje'])) {
             $hoy = local($ahora ?? gmdate('Y-m-d H:i:s'), 'Y-m-d');
             $c = calendario_teorico($db, $u, $hoy, $hoy)[$hoy];
             $t = strtotime(($ahora ?? gmdate('Y-m-d H:i:s')) . ' UTC');
-            if ($c['turno'] && !$c['flexible'] && $c['entrada'] && !$c['ausencia'] && $t < ts_local($hoy, $c['entrada']) - 600 && $t > ts_local($hoy, $c['entrada']) - 4 * 3600) {
-                throw new DomainException('Aún no puedes fichar la entrada: tu turno empieza a las ' . substr($c['entrada'], 0, 5) . ' y se puede fichar desde 10 minutos antes.');
+            if ($c['turno'] && !$c['flexible'] && $c['entrada'] && !$c['ausencia'] && $t < ts_local($hoy, $c['entrada']) - 60 * ANTICIPO_FICHAJE_MIN && $t > ts_local($hoy, $c['entrada']) - 4 * 3600) {
+                throw new DomainException('Aún no puedes fichar la entrada: tu turno empieza a las ' . substr($c['entrada'], 0, 5) . ' y se puede fichar desde 1 hora antes (el tiempo anterior al turno no cuenta).');
             }
         }
         $f = ['usuario_id' => $u['id'], 'tipo' => $tipo, 'momento_utc' => $ahora ?? gmdate('Y-m-d H:i:s'), 'origen' => $origen,
