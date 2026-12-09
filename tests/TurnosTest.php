@@ -149,4 +149,20 @@ class TurnosTest extends Base
         $h2 = horarios($this->db)[$h['id']];
         $this->assertSame([105, (int)$h['departamento_id']], [(int)$h2['pausa_min'], (int)$h2['departamento_id']]);
     }
+
+    public function testSustituirQuitaElPlanificadoYDesactivaTurnosSinUso(): void
+    {
+        $s = uniqid();
+        $viejo = $this->horario();                                       // turno antiguo sin uso
+        $this->db->prepare('UPDATE horarios SET nombre = ? WHERE id = ?')->execute(["VIEJO $s", $viejo]);
+        $enUso = $this->horario();
+        $a = $this->usuario(['horario_id' => $enUso]);                   // este lo usa una persona: no se toca
+        $this->db->prepare('REPLACE INTO planificacion (usuario_id, fecha, horario_id) VALUES (?, ?, ?)')->execute([$a['id'], '2099-03-02', $enUso]);
+        $r = ['asig' => [mb_strtolower($a['email']) => ['2099-03-01' => ['libre'], '2099-03-05' => ['libre']]]];
+        $this->assertSame(1, sustituir_previo($this->db, $r, '2026-12-09'));
+        $this->assertSame(0, (int)consulta($this->db, 'SELECT COUNT(*) FROM planificacion WHERE usuario_id = ?', [$a['id']])->fetchColumn());
+        desactivar_turnos_sin_uso($this->db, [], '2026-12-09');
+        $act = fn(int $id) => (int)consulta($this->db, 'SELECT activo FROM horarios WHERE id = ?', [$id])->fetchColumn();
+        $this->assertSame([0, 1], [$act($viejo), $act($enUso)]);
+    }
 }

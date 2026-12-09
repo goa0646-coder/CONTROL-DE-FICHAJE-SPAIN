@@ -28,7 +28,7 @@ if (es_post()) {
             if (!$f || $f['error'] !== UPLOAD_ERR_OK || $f['size'] > 10 * 1024 * 1024) throw new DomainException('Elige el Excel o CSV (máximo 10 MB).');
             $_SESSION['importacion'] = preparar_libro(db(), leer_libro($f['tmp_name'], strtolower(pathinfo($f['name'], PATHINFO_EXTENSION)))) + ['archivo' => basename($f['name'])];
         } elseif ($que === 'aplicar' && ($plan = $_SESSION['importacion'] ?? null)) {
-            $res = aplicar_libro(db(), $yo, $plan, isset($_POST['actualizar']));
+            $res = aplicar_libro(db(), $yo, $plan, isset($_POST['actualizar']), isset($_POST['sustituir']));
             unset($_SESSION['importacion']);
             $enviados = 0;
             if (isset($_POST['bienvenida'])) foreach ($res['_nuevos'] ?? [] as $uid) $enviados += enviar_bienvenida(db(), usuario(db(), $uid));
@@ -162,6 +162,7 @@ cabecera('Importar desde Excel', $yo);
 
 <form method="post" class="tarjeta">
   <?= csrf_campo() ?>
+  <label><input type="checkbox" name="sustituir"> Sustituir lo anterior: quita el cuadrante ya planificado de las personas del Excel (desde hoy hasta fin de año; lo pasado no se toca) y desactiva los turnos antiguos que nadie use (no se borran)</label><br>
   <?php if (isset($plan['secciones']['personas'])): ?>
   <label><input type="checkbox" name="actualizar" checked> Actualizar las personas que ya existen (no cambia contraseñas ni quita el rol de administrador)</label>
   <label><input type="checkbox" name="bienvenida"> Enviar a las nuevas un email de bienvenida para que elijan su contraseña</label>

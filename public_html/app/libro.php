@@ -139,7 +139,30 @@ function preparar_libro(PDO $db, array $libro): array
 }
 
 // Aplica el libro en orden. Devuelve [sección => texto del resultado].
-function aplicar_libro(PDO $db, array $yo, array $plan, bool $actualizar): array
+// «Sustituir»: antes de cargar el cuadrante se quita el planificado de esas personas (desde hoy hasta fin de año; lo pasado no se toca) y,
+// después, se desactivan (no se borran) los turnos que ya nadie usa y que no vienen en la hoja Turnos. Devuelve [días quitados, turnos desactivados].
+function sustituir_previo(PDO $db, array $r, string $hoy): int
+{
+    if (!$r['asig']) return 0;
+    $desde = max($hoy, min(array_map(fn($f) => min(array_keys($f)), $r['asig'])));
+    $hasta = substr($desde, 0, 4) . '-12-31';
+    $uids = [];
+    foreach (array_keys($r['asig']) as $email) if ($id = consulta($db, 'SELECT id FROM usuarios WHERE email = ?', [$email])->fetchColumn()) $uids[] = (int)$id;
+    return $uids ? borrar_cuadrante($db, $uids, $desde, $hasta) : 0;
+}
+function desactivar_turnos_sin_uso(PDO $db, array $nombresHoja, string $hoy): int
+{
+    $n = 0;
+    $nuevos = array_map('normalizar', $nombresHoja);
+    foreach ($db->query('SELECT id, nombre FROM horarios WHERE activo = 1')->fetchAll() as $h) {
+        if (in_array(normalizar($h['nombre']), $nuevos, true)) continue;
+        $en_uso = consulta($db, 'SELECT (SELECT COUNT(*) FROM usuarios WHERE horario_id = ?) + (SELECT COUNT(*) FROM planificacion WHERE horario_id = ? AND fecha >= ?) + (SELECT COUNT(*) FROM necesidades WHERE horario_id = ? AND activo = 1)', [$h['id'], $h['id'], $hoy, $h['id']])->fetchColumn();
+        if ((int)$en_uso === 0) $n += consulta($db, 'UPDATE horarios SET activo = 0 WHERE id = ?', [$h['id']])->rowCount();
+    }
+    return $n;
+}
+
+function aplicar_libro(PDO $db, array $yo, array $plan, bool $actualizar, bool $sustituir = false): array
 {
     $s = $plan['secciones'];
     $ok = fn($sec) => array_values(array_filter($s[$sec]['filas'] ?? [], fn($f) => empty($f['errores'])));
@@ -245,7 +268,13 @@ function aplicar_libro(PDO $db, array $yo, array $plan, bool $actualizar): array
     $convenio = [];
     if (!empty($s['cuadrante']['celdas'])) {
         $r = interpretar_cuadrante($s['cuadrante']['celdas'], ...listas_cuadrante($db));
+        $hoy = local(ahora(), 'Y-m-d');
+        $quitados = $sustituir ? sustituir_previo($db, $r, $hoy) : 0;
         [$d, $a, $convenio] = aplicar_cuadrante($db, $yo, $r);
+        if ($sustituir) {
+            $off = desactivar_turnos_sin_uso($db, array_column($s['turnos']['filas'] ?? [], 'nombre'), $hoy);
+            $res['sustituir'] = "$quitados días anteriores quitados, $off turnos antiguos desactivados (no borrados)";
+        }
         $res['cuadrante'] = "$d días de turno o descanso, $a ausencias" . ($r['crear_tipos'] ? ' (creados los tipos ' . implode(', ', $r['crear_tipos']) . ')' : '')
             . ($convenio ? ' · ' . count($convenio) . ' incumplimientos del convenio (en el informe)' : '');
     }

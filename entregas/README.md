@@ -18,7 +18,8 @@ Cada ZIP es el contenido de `public_html` + `config.ejemplo.php` (sin pruebas, v
 | 2026.12.07a | Como 06b + el enlace a AURE aparece a toda cuenta activa salvo Inspección (derivación hospitalaria para todo el personal). Se entrega junto con AURE (AVD + derivación, rama `avd-apunte-rapido`). Sin migraciones nuevas de INDA |
 | 2026.12.09a | Se puede fichar la entrada hasta 1 hora antes del turno (antes 10 min); ese tiempo no cuenta: las horas empiezan en el horario, salvo a quien tiene horas extra preautorizadas o horario flexible. El fichaje original no se modifica. Sin migraciones nuevas |
 | **2026.12.09b** | Como 09a + «Instalar la app» más fácil: caja también en Mi perfil y, en Android, instrucciones del menú ⋮ si Chrome no ofrece el botón. Sin migraciones nuevas |
-| **2026.12.09c** | **Última.** Como 09b + la hoja Turnos del libro acepta «Pausa (min)» (turnos partidos) y, con el departamento en blanco, conserva el que ya tiene el turno. Sin migraciones nuevas |
+| **2026.12.09c** | Como 09b + la hoja Turnos del libro acepta «Pausa (min)» (turnos partidos) y, con el departamento en blanco, conserva el que ya tiene el turno. Sin migraciones nuevas |
+| **2026.12.09d** | **Última.** Como 09c + en Importar, casilla «Sustituir lo anterior» (quita el cuadrante planificado de las personas del Excel desde hoy hasta fin de año y desactiva los turnos antiguos sin uso). Sin migraciones nuevas |
 | 2026.12.06a | Endurecimiento: redes permitidas con IP exacta, escapado en nóminas y calendario, avisos push solo a servicios de navegadores (máx. 10 por persona), comprobación del emisor en Google, sesión estricta, límite de tamaño al importar Excel. Sin migraciones nuevas; incluye lo de 05a |
 | 2026.12.05a | Cierre automático a las 12 h sin turno o flexible; las horas contadas no pasan del turno salvo horas extra preautorizadas (Usuarios) o horario flexible; columna «Exceso sin autorizar» en informes. Migración 033 |
 
