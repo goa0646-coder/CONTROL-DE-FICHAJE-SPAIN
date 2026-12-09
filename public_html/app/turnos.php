@@ -189,9 +189,11 @@ function cerrar_jornadas(PDO $db, ?string $ahora = null): int
         // Sin turno que cuadre (flexible, sin horario, entrada fuera de turno): se cierra a las 12 h de la entrada.
         $sin_turno = !$fin;
         if ($sin_turno) $fin = $te + 12 * 3600;
-        if ($t < $fin) continue;
+        // Turno de noche: puede seguir fichado hasta 10 h desde su entrada sin que se cierre solo (la salida automática se anota igualmente a la hora del turno + 1 min).
+        $limite = !$sin_turno && ($c['salida'] ?? '') <= ($c['entrada'] ?? '') ? max($fin, $te + 10 * 3600) : $fin;
+        if ($t < $limite) continue;
         $v = ['nombre' => $u['nombre'], 'fecha' => date('d/m', $fin), 'hora' => (new DateTime("@$fin"))->setTimezone(new DateTimeZone(ZONA))->format('H:i'), 'turno' => $sin_turno ? '' : ($c['horario'] ?? ''), 'fichado' => ''];
-        if (!$sin_turno && $t < $fin + 60 * $margen) {
+        if (!$sin_turno && $t < $limite + 60 * $margen) {
             $n += notificar($db, (int)$u['id'], "recordar_salida:{$e['id']}", texto_aviso($db, 'recordar_salida', $v), 'fichar');
             continue;
         }

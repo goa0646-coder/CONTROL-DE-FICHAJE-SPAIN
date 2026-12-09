@@ -4,7 +4,7 @@ declare(strict_types=1);
 date_default_timezone_set('UTC');
 const ZONA = 'Europe/Madrid';
 // Versión que se ve abajo en el menú: sirve para comprobar que el servidor tiene la última subida.
-const VERSION = '2026.12.09f';
+const VERSION = '2026.12.09g';
 
 // Dirección de un archivo de assets con su fecha: así el navegador y el móvil no usan uno viejo de su caché.
 function asset(string $ruta): string
@@ -143,7 +143,8 @@ function fallo(PDO $db, string $clave): void
 function iniciar_sesion(): void
 {
     ini_set('session.use_strict_mode', '1');
-    session_set_cookie_params(['httponly' => true, 'secure' => !empty($_SERVER['HTTPS']), 'samesite' => 'Lax']);
+    ini_set('session.gc_maxlifetime', '28800');   // 8 h sin actividad (antes: 24 min por defecto del hosting)
+    session_set_cookie_params(['lifetime' => 28800, 'httponly' => true, 'secure' => !empty($_SERVER['HTTPS']), 'samesite' => 'Lax']);
     session_start();
     $_SESSION['csrf'] ??= bin2hex(random_bytes(16));
 }

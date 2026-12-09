@@ -42,6 +42,8 @@ class CierreTest extends Base
         cerrar_jornadas($this->db, a_utc('2030-01-08 03:00:00'));
         $this->assertSame('dentro', estado_actual($this->db, (int)$u['id']));
         cerrar_jornadas($this->db, a_utc('2030-01-08 07:31:00'));
+        $this->assertSame('dentro', estado_actual($this->db, (int)$u['id']), 'de noche puede seguir fichado hasta 10 h desde la entrada (08:55)');
+        cerrar_jornadas($this->db, a_utc('2030-01-08 09:26:00'));
         $this->assertSame('fuera', estado_actual($this->db, (int)$u['id']));
         $this->assertSame('07:01', local(consulta($this->db, "SELECT momento_utc FROM fichajes WHERE usuario_id = ? AND tipo = 'salida'", [$u['id']])->fetchColumn(), 'H:i'));
     }

@@ -21,7 +21,8 @@ Cada ZIP es el contenido de `public_html` + `config.ejemplo.php` (sin pruebas, v
 | **2026.12.09c** | Como 09b + la hoja Turnos del libro acepta «Pausa (min)» (turnos partidos) y, con el departamento en blanco, conserva el que ya tiene el turno. Sin migraciones nuevas |
 | **2026.12.09d** | Como 09c + en Importar, casilla «Sustituir lo anterior» (quita el cuadrante planificado de las personas del Excel desde hoy hasta fin de año y desactiva los turnos antiguos sin uso). Sin migraciones nuevas |
 | **2026.12.09e** | Como 09d + «Pueden ver sus turnos hasta» admite 7 y 14 días (bloqueo semanal). Sin migraciones nuevas |
-| **2026.12.09f** | **Última.** Como 09e + en Administración, «Ocultar las fechas desde … hasta …» al trabajador (sin «hasta» = en adelante). Sin migraciones nuevas |
+| **2026.12.09f** | Como 09e + en Administración, «Ocultar las fechas desde … hasta …» al trabajador (sin «hasta» = en adelante). Sin migraciones nuevas |
+| **2026.12.09g** | **Última.** Como 09f + de noche no se cierra la jornada hasta 10 h desde la entrada; en Ausencias cada tipo muestra cuántos días quedan; móvil: barras sin desenfoque ni rebote y sesión de 8 h sin actividad. Sin migraciones nuevas |
 | 2026.12.06a | Endurecimiento: redes permitidas con IP exacta, escapado en nóminas y calendario, avisos push solo a servicios de navegadores (máx. 10 por persona), comprobación del emisor en Google, sesión estricta, límite de tamaño al importar Excel. Sin migraciones nuevas; incluye lo de 05a |
 | 2026.12.05a | Cierre automático a las 12 h sin turno o flexible; las horas contadas no pasan del turno salvo horas extra preautorizadas (Usuarios) o horario flexible; columna «Exceso sin autorizar» en informes. Migración 033 |
 

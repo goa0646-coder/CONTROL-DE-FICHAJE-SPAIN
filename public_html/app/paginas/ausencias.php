@@ -33,11 +33,12 @@ if (es_post()) {
 $anio = (int)($_GET['anio'] ?? local(ahora(), 'Y'));
 $mes = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $_GET['mes'] ?? '') ? $_GET['mes'] : local(ahora(), 'Y-m');
 $tipos = tipos_ausencia(db());
+$saldos = saldos_ausencia(db(), $u, $anio);
 $hoy = local(ahora(), 'Y-m-d');
 cabecera('Ausencias y vacaciones', $u);
 ?>
 <div class="cifras">
-  <?php foreach (saldos_ausencia(db(), $u, $anio) as $s): ?>
+  <?php foreach ($saldos as $s): ?>
   <div><span><?= e($s['tipo']) ?> <?= $anio ?></span><strong><?= e((float)$s['disponible']) ?></strong>
     <span>de <?= e((float)$s['asignado']) ?> · <?= e($s['consumido']) ?> disfrutados<?= $s['comprometido'] ? ' · ' . e($s['comprometido']) . ' pendientes' : '' ?></span></div>
   <?php endforeach ?>
@@ -54,7 +55,7 @@ cabecera('Ausencias y vacaciones', $u);
   <?php if (!$tipos): ?><p class="aviso error"><?= icono('alerta') ?><span>No hay tipos de ausencia activos. <?= $u['rol'] === 'admin' ? 'Actívalos en <a href="?p=horarios">Horarios → Tipos de ausencia</a>.' : 'Avisa a la empresa para que los active.' ?></span></p><?php endif ?>
   <label>Tipo <select name="tipo_id" required>
     <option value="">Elige…</option>
-    <?php foreach ($tipos as $id => $t): ?><option value="<?= e($id) ?>" data-horas="<?= e($t['por_horas']) ?>" data-justificante="<?= e($t['justificante']) ?>"><?= e($t['nombre']) ?></option><?php endforeach ?>
+    <?php foreach ($tipos as $id => $t): ?><option value="<?= e($id) ?>" data-horas="<?= e($t['por_horas']) ?>" data-justificante="<?= e($t['justificante']) ?>"><?= e($t['nombre']) ?><?= isset($saldos[$id]) ? ' — te quedan ' . (float)$saldos[$id]['disponible'] . ' de ' . (float)$saldos[$id]['asignado'] . ' (' . (float)$saldos[$id]['consumido'] . ' disfrutados)' : '' ?></option><?php endforeach ?>
   </select></label>
   <div class="filtros">
     <label>Desde <input type="date" name="desde" required></label>
