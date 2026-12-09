@@ -12,11 +12,11 @@ function archivo_errores(): string
 }
 
 // Guarda el error (una línea JSON) y devuelve su código corto.
-function registrar_error(string $mensaje, string $archivo, int $linea, string $traza = ''): string
+function registrar_error(string $mensaje, string $archivo, int $linea, string $traza = '', string $pagina = ''): string
 {
     $codigo = strtoupper(substr(md5($mensaje . $archivo . $linea), 0, 6));
     $base = realpath(__DIR__ . '/..') ?: '';
-    $e = ['fecha' => gmdate('Y-m-d H:i:s'), 'codigo' => $codigo, 'pagina' => preg_replace('/[^a-z]/', '', $_GET['p'] ?? (PHP_SAPI === 'cli' ? 'cron' : '')),
+    $e = ['fecha' => gmdate('Y-m-d H:i:s'), 'codigo' => $codigo, 'pagina' => $pagina !== '' ? $pagina : preg_replace('/[^a-z]/', '', $_GET['p'] ?? (PHP_SAPI === 'cli' ? 'cron' : '')),
         'mensaje' => mb_substr($mensaje, 0, 1000), 'donde' => str_replace($base, '', $archivo) . ':' . $linea, 'traza' => mb_substr(str_replace($base, '', $traza), 0, 3000),
         'php' => PHP_VERSION, 'version' => defined('VERSION') ? VERSION : ''];
     $f = archivo_errores();

@@ -14,4 +14,15 @@ class ErroresTest extends Base
         $this->assertSame('Algo falló', $e[0]['mensaje']);
         unset($GLOBALS['CONFIG']['archivos']);
     }
+
+    public function testErrorDePantallaGuardaLaPaginaIndicada(): void
+    {
+        $GLOBALS['CONFIG']['archivos'] = sys_get_temp_dir() . '/inda-prueba-errores-' . uniqid();
+        mkdir($GLOBALS['CONFIG']['archivos']);
+        registrar_error('JS: x is not defined', 'app.js', 12, 'Usuario 5 · iPhone', 'pantalla:fichar');
+        $e = errores_recientes();
+        $this->assertSame('pantalla:fichar', $e[0]['pagina']);
+        $this->assertStringContainsString('Usuario 5', $e[0]['traza']);
+        unset($GLOBALS['CONFIG']['archivos']);
+    }
 }

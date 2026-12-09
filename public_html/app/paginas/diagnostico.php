@@ -15,6 +15,7 @@ $comprobar = [
     'PHP 8.1 o superior' => [version_compare(PHP_VERSION, '8.1', '>='), PHP_VERSION],
     'MySQL / MariaDB' => [true, db()->query('SELECT VERSION()')->fetchColumn()],
     'Base de datos al día' => [!$faltan, $faltan ? 'Faltan: ' . implode(', ', $faltan) : count($hechas) . ' migraciones aplicadas'],
+    'OPcache (PHP más rápido)' => [function_exists('opcache_get_status') && ini_get('opcache.enable'), function_exists('opcache_get_status') && ini_get('opcache.enable') ? 'Activo' : 'Desactivado: pídelo en hPanel → Avanzado → Configuración de PHP'],
     'Extensión PDO MySQL' => [extension_loaded('pdo_mysql'), ''],
     'Extensión ZIP (leer Excel)' => [class_exists('ZipArchive'), ''],
     'Extensión GD (fotos y colores del logo)' => [function_exists('imagecreatefromstring'), ''],

@@ -1,4 +1,16 @@
 document.documentElement.classList.add('js');
+// Errores de pantalla: se mandan al registro de Diagnóstico (con quién, qué móvil y qué página) para no depender de que el trabajador sepa explicarlos.
+{
+  let enviados = 0;
+  const avisa = (mensaje, donde, linea, pila) => {
+    const csrf = document.querySelector('input[name=csrf]')?.value;
+    if (!csrf || enviados++ >= 3) return;
+    const d = new URLSearchParams({ csrf, mensaje: String(mensaje), donde: String(donde || ''), linea: linea || 0, pila: String(pila || ''), ua: navigator.userAgent, ancho: innerWidth + 'x' + innerHeight, pagina: new URLSearchParams(location.search).get('p') || '' });
+    fetch('?p=errorjs', { method: 'POST', body: d, keepalive: true }).catch(() => {});
+  };
+  addEventListener('error', e => avisa(e.message, e.filename, e.lineno, e.error && e.error.stack));
+  addEventListener('unhandledrejection', e => avisa('Promesa: ' + (e.reason && e.reason.message || e.reason), '', 0, e.reason && e.reason.stack));
+}
 // Móvil: «Más» abre el menú lateral como una hoja; el velo o Escape lo cierran.
 const menu = abierto => {
   document.body.classList.toggle('menu-abierto', abierto);
