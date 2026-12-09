@@ -130,6 +130,40 @@ function verificar_cadena(array $filas): ?int
     return null;
 }
 
+// Comprueba la cadena de hashes persona a persona (sin cargar todos los fichajes a la vez: con los años serían cientos de miles).
+// Devuelve [lista de fichajes alterados, total de fichajes revisados].
+function comprobar_integridad(PDO $db): array
+{
+    $rotos = [];
+    $total = 0;
+    $s = $db->prepare('SELECT * FROM fichajes WHERE usuario_id = ? ORDER BY id');
+    foreach ($db->query('SELECT DISTINCT usuario_id FROM fichajes')->fetchAll(PDO::FETCH_COLUMN) as $uid) {
+        $s->execute([$uid]);
+        $filas = $s->fetchAll();
+        $total += count($filas);
+        if ($id = verificar_cadena($filas)) $rotos[] = "persona $uid, fichaje $id";
+    }
+    return [$rotos, $total];
+}
+
+// Cron: una vez a la semana revisa la cadena y avisa a administración si algún fichaje se tocó fuera de la aplicación.
+// Devuelve null si todavía no tocaba, o la lista de fichajes alterados (vacía = todo bien).
+function revisar_integridad_semanal(PDO $db, ?string $ahora = null): ?array
+{
+    $ahora ??= ahora();
+    $ultimo = ajuste($db, 'integridad_ultimo');
+    if ($ultimo && strtotime("$ahora UTC") - strtotime("$ultimo UTC") < 7 * 86400 - 600) return null;
+    $db->prepare('REPLACE INTO ajustes VALUES (?, ?)')->execute(['integridad_ultimo', $ahora]);
+    [$rotos, $total] = comprobar_integridad($db);
+    if ($rotos) {
+        auditar($db, null, 'integridad_rota', mb_substr(implode('; ', $rotos), 0, 900));
+        avisar_administracion('INDA: ATENCIÓN, fichajes alterados', "La comprobación semanal ha detectado fichajes modificados fuera de la aplicación:\n" . implode("\n", $rotos) . "\n\nRevisa Administración → Auditoría y avisa a quien gestiona el servidor.");
+    } else {
+        auditar($db, null, 'integridad_ok', "$total fichajes revisados");
+    }
+    return $rotos;
+}
+
 function distancia_m(float $lat1, float $lng1, float $lat2, float $lng2): float
 {
     $a = sin(deg2rad($lat2 - $lat1) / 2) ** 2 + cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * sin(deg2rad($lng2 - $lng1) / 2) ** 2;

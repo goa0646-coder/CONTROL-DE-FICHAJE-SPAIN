@@ -108,36 +108,41 @@ function cerrar_dispositivos(PDO $db, int $uid, string $salvo = ''): void
 function login(PDO $db, string $email, string $clave): array|string
 {
     $email = mb_strtolower(trim($email));
-    // Por cuenta (5) y por conexión (30: en la residencia muchos comparten la misma wifi), contra pruebas de contraseñas en muchas cuentas.
-    if (bloqueado($db, $email) || bloqueado($db, 'ip:' . ip(), 30)) return 'Demasiados intentos. Espera 15 minutos.';
     $s = $db->prepare('SELECT * FROM usuarios WHERE email = ?');
     $s->execute([$email]);
     $u = $s->fetch();
-    // Con email desconocido también se calcula un hash: así el tiempo no delata qué emails existen.
-    if (!$u) password_verify($clave, '$2y$10$usesomesillystringforeLhZ5Dq1Ll9qVUMOI6xJm1m2zHhZ6e');
-    if (!$u || !password_verify($clave, $u['password_hash'])) {
-        fallo($db, $email);
-        fallo($db, 'ip:' . ip());
-        return 'Email o contraseña incorrectos.';
-    }
-    if (!acceso_vigente($u)) return 'Tu acceso no está activo.';
-    return $u;
+    // El bloqueo es por la cuenta real (MySQL trata «jose@x» y «josé@x» como el mismo email), no por el texto escrito.
+    return con_cerrojo($db, $u ? 'u' . $u['id'] : 'x' . $email, function () use ($db, $email, $clave, $u) {
+        // Por cuenta (5) y por conexión (30: en la residencia muchos comparten la misma wifi), contra pruebas de contraseñas en muchas cuentas.
+        if (bloqueado($db, $email) || bloqueado($db, 'ip:' . ip(), 30)) return 'Demasiados intentos. Espera 15 minutos.';
+        // Con email desconocido también se calcula un hash: así el tiempo no delata qué emails existen.
+        if (!$u) password_verify($clave, '$2y$10$usesomesillystringforeLhZ5Dq1Ll9qVUMOI6xJm1m2zHhZ6e');
+        if (!$u || !password_verify($clave, $u['password_hash'])) {
+            fallo($db, $email);
+            fallo($db, 'ip:' . ip());
+            return 'Email o contraseña incorrectos.';
+        }
+        if (!acceso_vigente($u)) return 'Tu acceso no está activo.';
+        return $u;
+    });
 }
 
 // Usuario de quiosco por nº de empleado + PIN.
 function login_pin(PDO $db, string $num, string $pin): array|string
 {
     $clave = 'pin:' . $num;
-    if (bloqueado($db, $clave) || bloqueado($db, 'ip:' . ip(), 30)) return 'Demasiados intentos. Espera 15 minutos.';
-    $s = $db->prepare("SELECT * FROM usuarios WHERE num_empleado = ? AND rol <> 'inspeccion'");
-    $s->execute([$num]);
-    $u = $s->fetch();
-    if (!$u || !$u['pin_hash'] || !password_verify($pin, $u['pin_hash']) || !acceso_vigente($u)) {
-        fallo($db, $clave);
-        fallo($db, 'ip:' . ip());
-        return 'Número o PIN incorrectos.';
-    }
-    return $u;
+    return con_cerrojo($db, $clave, function () use ($db, $num, $pin, $clave) {
+        if (bloqueado($db, $clave) || bloqueado($db, 'ip:' . ip(), 30)) return 'Demasiados intentos. Espera 15 minutos.';
+        $s = $db->prepare("SELECT * FROM usuarios WHERE num_empleado = ? AND rol <> 'inspeccion'");
+        $s->execute([$num]);
+        $u = $s->fetch();
+        if (!$u || !$u['pin_hash'] || !password_verify($pin, $u['pin_hash']) || !acceso_vigente($u)) {
+            fallo($db, $clave);
+            fallo($db, 'ip:' . ip());
+            return 'Número o PIN incorrectos.';
+        }
+        return $u;
+    });
 }
 
 // Acceso de Inspección por enlace (sin contraseña): crea o reactiva la cuenta «INSPECCIÓN» con acceso hasta $hasta y

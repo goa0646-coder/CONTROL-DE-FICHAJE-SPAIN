@@ -34,6 +34,7 @@ $comprobar = [
 // Archivos clave con su fecha: si alguno es antiguo, la subida del ZIP no se completó.
 $clave = ['index.php', 'app/vista.php', 'app/cuadrante.php', 'app/paginas/planificacion.php', 'app/paginas/calendario.php', 'assets/estilo.css', 'assets/app.js'];
 $errores = errores_recientes(50);
+$csp = json_decode((string)@file_get_contents(carpeta_archivos() . '/csp.json'), true) ?: [];
 cabecera('Diagnóstico', $yo);
 ?>
 <p class="nota">Si algo no funciona, haz una captura de esta página y mándasela a quien te da soporte.</p>
@@ -49,6 +50,12 @@ cabecera('Diagnóstico', $yo);
   <tr><td><code><?= e($f) ?></code></td><td><?= is_file($r) ? date('d/m/Y H:i', filemtime($r)) : '<span class="error">No está</span>' ?></td></tr>
   <?php endforeach ?>
 </table>
+<h2>Prueba de seguridad CSP (<?= count($csp) ?>)</h2>
+<p class="nota">El navegador avisa aquí de lo que una política CSP estricta bloquearía. Solo informa: no bloquea nada. Sin avisos durante una semana = se puede activar.</p>
+<?php if (!$csp): ?><p class="aviso ok"><?= icono('ok') ?><span>Sin avisos.</span></p><?php else: ?>
+<table><tr><th>Qué bloquearía | contenido | página</th><th>Veces</th><th>Último</th></tr>
+<?php foreach ($csp as $k => $v): ?><tr><td><code><?= e($k) ?></code></td><td><?= (int)$v['n'] ?></td><td><?= local($v['ultima']) ?></td></tr><?php endforeach ?></table>
+<?php endif ?>
 <h2>Últimos errores (<?= count($errores) ?>)</h2>
 <?php if (!$errores): ?><p class="aviso ok"><?= icono('ok') ?><span>No hay errores registrados.</span></p><?php else: ?>
 <table class="informe-import">

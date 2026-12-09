@@ -21,6 +21,7 @@ $tareas = [
     'revisar_ratios' => fn() => revisar_ratios(db()),
     'revisar_justificantes' => fn() => revisar_justificantes(db()),
     'recordar_solicitudes' => fn() => recordar_solicitudes(db()),
+    'integridad_semanal' => fn() => revisar_integridad_semanal(db()),
     'purgar_gps' => function () { if ($n = purgar_gps(db())) auditar(db(), null, 'purga_gps', "coordenadas borradas: $n"); },
 ];
 foreach ($tareas as $nombre => $tarea) {

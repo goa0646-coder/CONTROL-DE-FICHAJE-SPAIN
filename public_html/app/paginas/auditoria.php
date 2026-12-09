@@ -3,17 +3,12 @@ $yo = requiere('admin', 'inspeccion');
 auditar(db(), (int)$yo['id'], 'ver_auditoria');
 
 // Comprueba la cadena de hashes de cada persona.
-$rotos = [];
-$porUsuario = [];
-foreach (db()->query('SELECT * FROM fichajes ORDER BY usuario_id, id') as $f) $porUsuario[$f['usuario_id']][] = $f;
-foreach ($porUsuario as $uid => $filas) {
-    if ($id = verificar_cadena($filas)) $rotos[] = "persona $uid, fichaje $id";
-}
+[$rotos, $revisados] = comprobar_integridad(db());
 $eventos = db()->query('SELECT a.*, u.nombre, u.apellidos FROM auditoria a LEFT JOIN usuarios u ON u.id = a.usuario_id ORDER BY a.id DESC LIMIT 300')->fetchAll();
 cabecera('Auditoría', $yo);
 ?>
 <p class="aviso <?= $rotos ? 'error' : 'ok' ?>">
-  <?= $rotos ? 'ATENCIÓN: registros alterados fuera de la aplicación: ' . e(implode('; ', $rotos)) : 'Integridad comprobada: ningún fichaje ha sido alterado (' . array_sum(array_map('count', $porUsuario)) . ' fichajes).' ?>
+  <?= $rotos ? 'ATENCIÓN: registros alterados fuera de la aplicación: ' . e(implode('; ', $rotos)) : 'Integridad comprobada: ningún fichaje ha sido alterado (' . $revisados . ' fichajes).' ?>
 </p>
 <h2>Últimos 300 eventos</h2>
 <table>

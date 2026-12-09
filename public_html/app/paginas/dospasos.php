@@ -11,15 +11,20 @@ if ($nuevo) $_SESSION['totp_nuevo'] ??= base32(random_bytes(20));
 $secreto = $nuevo ? $_SESSION['totp_nuevo'] : $u['totp_secreto'];
 if (es_post()) {
     $_SESSION['dos_pasos_fallos'] = ($_SESSION['dos_pasos_fallos'] ?? 0) + 1;
-    // También por cuenta: volver a entrar con la contraseña no da 5 intentos nuevos sin fin.
-    if ($_SESSION['dos_pasos_fallos'] > 5 || bloqueado(db(), 'totp:' . $u['id'], 10)) {
+    // También por cuenta: volver a entrar con la contraseña no da 5 intentos nuevos sin fin (y de uno en uno: varias sesiones a la vez no se saltan el tope).
+    $r = $_SESSION['dos_pasos_fallos'] > 5 ? 'bloqueado' : con_cerrojo(db(), 'totp:' . $u['id'], function () use ($u, $secreto) {
+        if (bloqueado(db(), 'totp:' . $u['id'], 10)) return 'bloqueado';
+        if (totp_valido($secreto, (string)($_POST['codigo'] ?? ''))) return 'ok';
+        fallo(db(), 'totp:' . $u['id']);
+        return 'mal';
+    });
+    if ($r !== 'ok' && $r !== 'mal') {
         unset($_SESSION['dos_pasos'], $_SESSION['dos_pasos_fallos']);
         auditar(db(), (int)$u['id'], 'dos_pasos_bloqueado');
         aviso('Demasiados códigos incorrectos. Vuelve a entrar.', 'error');
         redirigir('login');
     }
-    if (!totp_valido($secreto, (string)($_POST['codigo'] ?? ''))) {
-        fallo(db(), 'totp:' . $u['id']);
+    if ($r === 'mal') {
         aviso('Código incorrecto. Mira la app y escribe el de ahora.', 'error');
         redirigir('dospasos');
     }

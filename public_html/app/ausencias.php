@@ -200,12 +200,35 @@ function carpeta_archivos(): string
 const EXTENSIONES = ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'heic', 'doc', 'docx', 'xls', 'xlsx', 'odt', 'txt'];
 
 // $f: una entrada de $_FILES. Devuelve el nombre guardado o null si no se subió nada.
+// El contenido real (no solo la extensión) tiene que corresponder: un HTML o un script con nombre «.pdf» no entra.
+function contenido_coincide(string $ruta, string $ext): bool
+{
+    if (!class_exists('finfo')) return true;
+    $real = (string)(new finfo(FILEINFO_MIME_TYPE))->file($ruta);
+    if ($real === '') return true;
+    $zip = ['application/zip', 'application/x-zip-compressed', 'application/octet-stream'];
+    $office = ['application/msword', 'application/vnd.ms-excel', 'application/vnd.ms-office', 'application/CDFV2', 'application/x-ole-storage', 'application/octet-stream'];
+    $ok = match ($ext) {
+        'pdf' => ['application/pdf'],
+        'jpg', 'jpeg' => ['image/jpeg'],
+        'png' => ['image/png'],
+        'webp' => ['image/webp'],
+        'heic' => ['image/heic', 'image/heif', 'image/heic-sequence', 'image/heif-sequence', 'application/octet-stream'],
+        'doc', 'xls' => $office,
+        'docx', 'xlsx', 'odt' => $zip,
+        default => [],
+    };
+    if ($ext === 'txt') return str_starts_with($real, 'text/');
+    return in_array($real, $ok, true) || (in_array($ext, ['docx', 'xlsx', 'odt'], true) && str_starts_with($real, 'application/vnd.'));
+}
+
 function guardar_archivo(?array $f): ?string
 {
     if (!$f || ($f['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) return null;
     if ($f['error'] !== UPLOAD_ERR_OK || $f['size'] > 10 * 1024 * 1024) throw new DomainException('El archivo no se pudo subir (máximo 10 MB).');
     $ext = strtolower(pathinfo($f['name'], PATHINFO_EXTENSION));
     if (!in_array($ext, EXTENSIONES, true)) throw new DomainException('Tipo de archivo no permitido.');
+    if (!contenido_coincide($f['tmp_name'], $ext)) throw new DomainException('El contenido del archivo no corresponde a su tipo.');
     $nombre = bin2hex(random_bytes(16)) . ".$ext";
     $destino = carpeta_archivos() . "/$nombre";
     if (!move_uploaded_file($f['tmp_name'], $destino)) {

@@ -106,4 +106,26 @@ class FichajesTest extends Base
         $this->assertEquals(1800, $j[0]['pausa']);
         $this->assertNull($j[1]['salida'], 'salida anulada: jornada abierta');
     }
+
+    public function testIntegridadSemanalAvisaSiAlguienTocaUnFichaje(): void
+    {
+        $u = $this->usuario();
+        $id = registrar_fichaje($this->db, $u, 'entrada', 'web');
+        $this->db->exec("DELETE FROM ajustes WHERE clave = 'integridad_ultimo'");
+        $this->assertSame([], revisar_integridad_semanal($this->db, '2026-12-09 10:00:00'), 'intacta');
+        $this->assertNull(revisar_integridad_semanal($this->db, '2026-12-12 10:00:00'), 'no vuelve a comprobar antes de una semana');
+        // Alguien con acceso directo a la base de datos quita el candado y cambia un fichaje.
+        $def = $this->db->query('SHOW CREATE TRIGGER fichajes_no_update')->fetch(PDO::FETCH_NUM)[2];
+        $this->db->exec('DROP TRIGGER fichajes_no_update');
+        try {
+            $this->db->exec("UPDATE fichajes SET tipo = 'salida' WHERE id = $id");
+            $rotos = revisar_integridad_semanal($this->db, '2026-12-17 10:00:00');
+        } finally {
+            $this->db->exec("UPDATE fichajes SET tipo = 'entrada' WHERE id = $id");
+            $this->db->exec($def);
+        }
+        $this->assertCount(1, $rotos);
+        $this->assertStringContainsString("fichaje $id", $rotos[0]);
+        $this->assertSame(1, (int)$this->db->query("SELECT COUNT(*) FROM auditoria WHERE accion = 'integridad_rota'")->fetchColumn());
+    }
 }

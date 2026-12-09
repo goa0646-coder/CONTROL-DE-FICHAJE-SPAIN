@@ -65,4 +65,29 @@ class SeguridadTest extends Base
         $this->assertFalse(protegida($this->db, $a, (int)$b['id']));
         $this->db->exec("DELETE FROM ajustes WHERE clave = 'valoraciones_admin'");
     }
+
+    public function testCerrojoDevuelveElResultadoYSeSuelta(): void
+    {
+        $this->assertSame('ok', con_cerrojo($this->db, 'prueba', fn() => 'ok'));
+        $this->assertSame(1, (int)$this->db->query("SELECT IS_FREE_LOCK('inda_" . md5('prueba') . "')")->fetchColumn(), 'el cerrojo queda libre');
+        try {
+            con_cerrojo($this->db, 'prueba', fn() => throw new RuntimeException('x'));
+        } catch (RuntimeException) {
+        }
+        $this->assertSame(1, (int)$this->db->query("SELECT IS_FREE_LOCK('inda_" . md5('prueba') . "')")->fetchColumn(), 'también si falla');
+    }
+
+    public function testElContenidoDelArchivoTieneQueCorresponderALaExtension(): void
+    {
+        $dir = sys_get_temp_dir() . '/inda-subida-' . uniqid();
+        mkdir($dir);
+        file_put_contents("$dir/bueno.pdf", "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF");
+        file_put_contents("$dir/falso.pdf", '<html><script>alert(1)</script></html>');
+        file_put_contents("$dir/script.jpg", '<?php echo 1;');
+        file_put_contents("$dir/nota.txt", 'hola');
+        $this->assertTrue(contenido_coincide("$dir/bueno.pdf", 'pdf'));
+        $this->assertFalse(contenido_coincide("$dir/falso.pdf", 'pdf'));
+        $this->assertFalse(contenido_coincide("$dir/script.jpg", 'jpg'));
+        $this->assertTrue(contenido_coincide("$dir/nota.txt", 'txt'));
+    }
 }
