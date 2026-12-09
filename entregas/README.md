@@ -24,7 +24,8 @@ Cada ZIP es el contenido de `public_html` + `config.ejemplo.php` (sin pruebas, v
 | **2026.12.09f** | Como 09e + en Administración, «Ocultar las fechas desde … hasta …» al trabajador (sin «hasta» = en adelante). Sin migraciones nuevas |
 | **2026.12.09g** | Como 09f + de noche no se cierra la jornada hasta 10 h desde la entrada; en Ausencias cada tipo muestra cuántos días quedan; móvil: barras sin desenfoque ni rebote y sesión de 8 h sin actividad. Sin migraciones nuevas |
 | **2026.12.09h** | Como 09g + móvil: fuentes e imágenes en caché 30 días y texto comprimido. Sin migraciones nuevas |
-| **2026.12.09i** | **Última.** Como 09h + «Asuntos propios» se desactiva y queda solo «Libre disposición» (6 días); el código AP del Excel pasa a Libre disposición. **Migración 034** (automática) |
+| **2026.12.09i** | Como 09h + «Asuntos propios» se desactiva y queda solo «Libre disposición» (6 días); el código AP del Excel pasa a Libre disposición. **Migración 034** (automática) |
+| **2026.12.09j** | **Última.** Como 09i + móvil/iPhone: barra superior fija (no se mueve con la imagen al abrir desde el icono de inicio). Sin migraciones nuevas |
 | 2026.12.06a | Endurecimiento: redes permitidas con IP exacta, escapado en nóminas y calendario, avisos push solo a servicios de navegadores (máx. 10 por persona), comprobación del emisor en Google, sesión estricta, límite de tamaño al importar Excel. Sin migraciones nuevas; incluye lo de 05a |
 | 2026.12.05a | Cierre automático a las 12 h sin turno o flexible; las horas contadas no pasan del turno salvo horas extra preautorizadas (Usuarios) o horario flexible; columna «Exceso sin autorizar» en informes. Migración 033 |
 
