@@ -22,11 +22,13 @@ function estado_actual(PDO $db, int $uid): string
 // Todos los fichajes (también los anulados, marcados) ordenados por hora.
 function fichajes_de(PDO $db, int $uid, string $desde = '1970-01-01', string $hasta = '9999-12-31'): array
 {
-    $s = $db->prepare('SELECT f.*, NOT ' . NO_ANULADO . ' AS anulado, m.nombre AS motivo, m.retribuida
-        FROM fichajes f LEFT JOIN motivos_pausa m ON m.id = f.motivo_id
-        WHERE usuario_id = ? AND momento_utc >= ? AND momento_utc < ? ORDER BY momento_utc, id');
-    $s->execute([$uid, $desde, $hasta]);
-    return $s->fetchAll();
+    return memo("fich|$uid|$desde|$hasta", function () use ($db, $uid, $desde, $hasta) {
+        $s = $db->prepare('SELECT f.*, NOT ' . NO_ANULADO . ' AS anulado, m.nombre AS motivo, m.retribuida
+            FROM fichajes f LEFT JOIN motivos_pausa m ON m.id = f.motivo_id
+            WHERE usuario_id = ? AND momento_utc >= ? AND momento_utc < ? ORDER BY momento_utc, id');
+        $s->execute([$uid, $desde, $hasta]);
+        return $s->fetchAll();
+    });
 }
 
 // Se puede fichar la entrada hasta una hora antes del turno; ese tiempo no cuenta (lo cuenta el horario, ver horarios.php).

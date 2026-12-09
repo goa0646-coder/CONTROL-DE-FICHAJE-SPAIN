@@ -1,5 +1,6 @@
 <?php
 $yo = requiere(...ROLES);
+if ($_SERVER["REQUEST_METHOD"] === "GET") memo("", fn() => null, true); // pantalla de solo lectura: horarios, festivos y reglas se leen una vez
 if (!puede($yo, 'informes')) {
     http_response_code(403);
     exit('No tienes permiso para ver informes.');

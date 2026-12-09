@@ -106,10 +106,12 @@ function aplicar_plantilla(PDO $db, array $pl): void
 
 function reglas(PDO $db): array
 {
-    $r = json_decode(ajuste($db, 'reglas') ?? '[]', true) ?: [];
-    $r = array_intersect_key($r, REGLAS_ET) + REGLAS_ET;
-    $r['horas_anuales'] = $db->query('SELECT horas_anuales FROM empresa WHERE id = 1')->fetchColumn() ?: null;
-    return $r;
+    return memo('reglas', function () use ($db) {
+        $r = json_decode(ajuste($db, 'reglas') ?? '[]', true) ?: [];
+        $r = array_intersect_key($r, REGLAS_ET) + REGLAS_ET;
+        $r['horas_anuales'] = $db->query('SELECT horas_anuales FROM empresa WHERE id = 1')->fetchColumn() ?: null;
+        return $r;
+    });
 }
 
 function guardar_reglas(PDO $db, array $d): void

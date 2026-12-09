@@ -12,8 +12,8 @@ function tipos_ausencia(PDO $db, bool $solo_activos = true): array
 function ausencias_por_dia(PDO $db, int $uid, string $desde, string $hasta): array
 {
     $out = [];
-    $s = consulta($db, "SELECT a.*, t.nombre, t.color, t.retribuida FROM ausencias a JOIN tipos_ausencia t ON t.id = a.tipo_id
-        WHERE a.usuario_id = ? AND a.estado = 'aprobada' AND a.desde <= ? AND a.hasta >= ?", [$uid, $hasta, $desde]);
+    $s = memo("aus|$uid|$desde|$hasta", fn() => consulta($db, "SELECT a.*, t.nombre, t.color, t.retribuida FROM ausencias a JOIN tipos_ausencia t ON t.id = a.tipo_id
+        WHERE a.usuario_id = ? AND a.estado = 'aprobada' AND a.desde <= ? AND a.hasta >= ?", [$uid, $hasta, $desde])->fetchAll());
     foreach ($s as $a) {
         $min = $a['hora_desde'] ? intdiv(strtotime("2000-01-01 {$a['hora_hasta']}") - strtotime("2000-01-01 {$a['hora_desde']}"), 60) : null;
         foreach (rango_fechas(max($desde, $a['desde']), min($hasta, $a['hasta'])) as $f) {

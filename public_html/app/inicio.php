@@ -4,7 +4,7 @@ declare(strict_types=1);
 date_default_timezone_set('UTC');
 const ZONA = 'Europe/Madrid';
 // Versión que se ve abajo en el menú: sirve para comprobar que el servidor tiene la última subida.
-const VERSION = '2026.12.09m';
+const VERSION = '2026.12.09n';
 
 // Dirección de un archivo de assets con su fecha: así el navegador y el móvil no usan uno viejo de su caché.
 function asset(string $ruta): string
@@ -131,6 +131,14 @@ function bloqueado(PDO $db, string $clave, int $max = 5): bool
     $s = $db->prepare('SELECT COUNT(*) FROM intentos_login WHERE clave = ? AND momento_utc > ?');
     $s->execute([$clave, gmdate('Y-m-d H:i:s', time() - 900)]);
     return $s->fetchColumn() >= $max;
+}
+
+// Memoria por petición para datos que casi no cambian. Solo las pantallas de solo lectura la activan; por defecto no guarda nada.
+function memo(string $clave, callable $f, ?bool $activar = null): mixed
+{
+    static $m = [], $on = false;
+    if ($activar !== null) { $on = $activar; $m = []; return null; }
+    return $on ? ($m[$clave] ??= $f()) : $f();
 }
 
 // Intentos de una misma cuenta de uno en uno (bloqueo de MySQL): peticiones simultáneas no pueden pasar todas el contador antes de que se anote el primer fallo.

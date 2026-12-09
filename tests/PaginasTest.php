@@ -30,4 +30,15 @@ class PaginasTest extends Base
         }
         $this->assertSame([], $abiertas);
     }
+
+    public function testLaMemoriaSoloGuardaSiLaPantallaLaActiva(): void
+    {
+        $n = 0;
+        $f = function () use (&$n) { return ++$n; };
+        $this->assertSame([1, 2], [memo('k', $f), memo('k', $f)]);
+        memo('', fn() => null, true);
+        $this->assertSame([3, 3], [memo('k2', $f), memo('k2', $f)]);
+        memo('', fn() => null, false);
+        $this->assertSame(4, memo('k2', $f));
+    }
 }

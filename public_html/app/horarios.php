@@ -6,10 +6,12 @@ const MESES = [1 => 'enero', 2 => 'febrero', 3 => 'marzo', 4 => 'abril', 5 => 'm
 
 function horarios(PDO $db): array
 {
-    $h = [];
-    foreach ($db->query('SELECT * FROM horarios ORDER BY nombre') as $x) $h[$x['id']] = $x + ['dias' => []];
-    foreach ($db->query('SELECT * FROM horario_dias') as $d) $h[$d['horario_id']]['dias'][$d['dia']] = $d;
-    return $h;
+    return memo('horarios', function () use ($db) {
+        $h = [];
+        foreach ($db->query('SELECT * FROM horarios ORDER BY nombre') as $x) $h[$x['id']] = $x + ['dias' => []];
+        foreach ($db->query('SELECT * FROM horario_dias') as $d) $h[$d['horario_id']]['dias'][$d['dia']] = $d;
+        return $h;
+    });
 }
 
 function rango_fechas(string $desde, string $hasta): array
@@ -22,9 +24,14 @@ function rango_fechas(string $desde, string $hasta): array
 // Por fecha: horario que toca, minutos teóricos, festivo y ausencia. Orden: planificación > festivo > horario de la persona.
 function calendario_teorico(PDO $db, array $u, string $desde, string $hasta): array
 {
+    return memo("cal|{$u['id']}|$desde|$hasta", fn() => calendario_teorico_calcular($db, $u, $desde, $hasta));
+}
+
+function calendario_teorico_calcular(PDO $db, array $u, string $desde, string $hasta): array
+{
     $h = horarios($db);
     $plan = consulta($db, 'SELECT fecha, horario_id, extra, fuerza_mayor, puesto_id FROM planificacion WHERE usuario_id = ? AND fecha BETWEEN ? AND ?', [$u['id'], $desde, $hasta])->fetchAll(PDO::FETCH_UNIQUE);
-    $fest = consulta($db, 'SELECT fecha, nombre FROM festivos WHERE (centro_id IS NULL OR centro_id = ?) AND fecha BETWEEN ? AND ?', [$u['centro_id'], $desde, $hasta])->fetchAll(PDO::FETCH_KEY_PAIR);
+    $fest = memo("fest|{$u['centro_id']}|$desde|$hasta", fn() => consulta($db, 'SELECT fecha, nombre FROM festivos WHERE (centro_id IS NULL OR centro_id = ?) AND fecha BETWEEN ? AND ?', [$u['centro_id'], $desde, $hasta])->fetchAll(PDO::FETCH_KEY_PAIR));
     $aus = ausencias_por_dia($db, (int)$u['id'], $desde, $hasta);
     $alta = local($u['alta_utc'], 'Y-m-d');
     $baja = $u['baja_utc'] ? local($u['baja_utc'], 'Y-m-d') : '9999-12-31';
@@ -90,6 +97,11 @@ function sin_antes_del_turno(array $j, int $inicio): array
 
 // Resumen por día y total. Las diferencias (bolsa) solo cuentan días ya pasados.
 function resumen(PDO $db, array $u, string $desde, string $hasta): array
+{
+    return memo("res|{$u['id']}|$desde|$hasta", fn() => resumen_calcular($db, $u, $desde, $hasta));
+}
+
+function resumen_calcular(PDO $db, array $u, string $desde, string $hasta): array
 {
     $cal = calendario_teorico($db, $u, $desde, $hasta);
     $hoy = local(ahora(), 'Y-m-d');

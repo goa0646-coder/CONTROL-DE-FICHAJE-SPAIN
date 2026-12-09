@@ -1,5 +1,6 @@
 <?php
 $yo = requiere('empleado', 'responsable', 'admin');
+if ($_SERVER['REQUEST_METHOD'] === 'GET') memo('', fn() => null, true); // solo lectura: horarios y festivos se leen una vez
 $mes = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $_GET['mes'] ?? '') ? $_GET['mes'] : local(ahora(), 'Y-m');
 $desde = "$mes-01";
 $hasta = (new DateTime($desde))->modify('last day of this month')->format('Y-m-d');
