@@ -131,11 +131,22 @@ if (cajaInstalar && !instalada) {
     cajaInstalar.querySelector('[data-instalar-boton]').hidden = true;
     cajaInstalar.querySelector('[data-ios]').hidden = false;
   }
+  let avisoSistema = false;
   addEventListener('beforeinstallprompt', ev => {
     ev.preventDefault();
+    avisoSistema = true;
     cajaInstalar.hidden = false;
+    cajaInstalar.querySelector('[data-android]').hidden = true;
+    cajaInstalar.querySelector('[data-instalar-boton]').hidden = false;
     cajaInstalar.querySelector('[data-instalar-boton]').onclick = async () => { ev.prompt(); await ev.userChoice; cajaInstalar.hidden = true; };
   });
+  // Android sin aviso del sistema (Chrome lo retrasa o lo ha descartado): se enseña cómo instalarla desde el menú.
+  if (/Android/.test(navigator.userAgent)) setTimeout(() => {
+    if (avisoSistema) return;
+    cajaInstalar.hidden = false;
+    cajaInstalar.querySelector('[data-instalar-boton]').hidden = true;
+    cajaInstalar.querySelector('[data-android]').hidden = false;
+  }, 2500);
 }
 
 // Usuarios: leer el DNI con IA y rellenar nombre, apellidos y DNI (el admin lo revisa antes de guardar).

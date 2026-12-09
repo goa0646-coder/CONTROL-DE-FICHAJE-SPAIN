@@ -54,6 +54,7 @@ $dep = $u['departamento_id'] ? consulta(db(), 'SELECT nombre FROM departamentos 
 $hor = $u['horario_id'] ? (horarios(db())[$u['horario_id']]['nombre'] ?? null) : null;
 cabecera('Mi perfil', $u);
 ?>
+<?= caja_instalar() ?>
 <?php $saldos = $u['rol'] !== 'inspeccion' ? saldos_ausencia(db(), $u, (int)local(ahora(), 'Y')) : [];
 $pts = array_intersect_key(puestos(db()), array_flip(puestos_por_persona(db())[$u['id']] ?? [])); ?>
 <div class="tarjeta ficha">

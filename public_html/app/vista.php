@@ -274,5 +274,12 @@ function caja_instalar(): string
     </ol>
     <p class="nota">¿No ves esa opción? Abre el enlace en <strong>Safari</strong> (si lo abriste desde WhatsApp o el correo, pulsa «Abrir en Safari»).</p>
   </div>
+  <div data-android hidden>
+    <ol style="text-align:left">
+      <li>Abre esta página en <strong>Chrome</strong> y pulsa los <strong>tres puntos ⋮</strong> (arriba a la derecha).</li>
+      <li>Elige <strong>«Instalar aplicación»</strong> o <strong>«Añadir a la pantalla de inicio»</strong>.</li>
+      <li>Pulsa <strong>Instalar</strong>. Ya tienes el icono de INDA.</li>
+    </ol>
+  </div>
 </div>';
 }
