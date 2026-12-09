@@ -39,3 +39,8 @@ Normas del proyecto: [CLAUDE.md](CLAUDE.md) (valen para todos). Experiencia y tr
 - Revisión de seguridad antes de cada ZIP y corregir lo grave.
 - Ante un fallo: reproducirlo, encontrar la causa, arreglarla y añadir la prueba (depuración sistemática). No dar nada por bueno sin verlo funcionar.
 - Respuestas al dueño: cortas y en español.
+
+## Coordinación INDA ↔ AURE (regla del dueño)
+- Antes de montar un ZIP combinado: leer `git log` y `docs/TRASPASO.md` de AURE y listar **cada** cambio en el informe (nada de sorpresas).
+- AURE avisa a la sesión de INDA de cada función pedida por el dueño (qué es, commit, migración) y la anota en su TRASPASO.
+- Un solo ZIP combinado por entrega: INDA + `aure/`, con la versión y el commit de AURE en `entregas/README.md`.
