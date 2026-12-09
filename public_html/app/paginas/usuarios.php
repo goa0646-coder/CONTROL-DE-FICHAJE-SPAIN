@@ -14,6 +14,7 @@ if (es_post() && isset($_POST['cambiar_estado'])) {
         auditar(db(), (int)$yo['id'], $activar ? 'usuario_reactivado' : 'usuario_baja', "usuario=$id");
         aviso(nombre($p) . ($activar ? ' vuelve a estar activo.' : ' queda de baja. Ya no puede entrar ni fichar; su registro se conserva.'));
     }
+    elseif ($p) aviso($id == $yo['id'] ? 'No puedes darte de baja a ti mismo.' : 'Esta cuenta está protegida: solo la puede cambiar su titular.', 'error');
     redirigir('usuarios', array_intersect_key($_GET, ['ver' => 1, 'q' => 1]));
 }
 
