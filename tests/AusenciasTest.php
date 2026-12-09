@@ -26,7 +26,14 @@ class AusenciasTest extends Base
     {
         $u = $this->usuario(['horario_id' => $this->horario()]);
         $this->expectExceptionMessage('No tienes días suficientes');
-        pedir_ausencia($this->db, $u, ['tipo_id' => $this->tipo('Asuntos propios'), 'desde' => '2026-03-02', 'hasta' => '2026-03-04'], $u['id']);
+        pedir_ausencia($this->db, $u, ['tipo_id' => $this->tipo('Libre disposición'), 'desde' => '2026-03-02', 'hasta' => '2026-03-10'], $u['id']);
+    }
+
+    public function testAsuntosPropiosYaNoSePuedePedirYLibreDisposicionTiene6(): void
+    {
+        $this->assertSame(0, (int)$this->db->query("SELECT activo FROM tipos_ausencia WHERE nombre = 'Asuntos propios'")->fetchColumn());
+        $this->assertEquals(6, $this->db->query("SELECT dias_anuales FROM tipos_ausencia WHERE nombre = 'Libre disposición' AND activo = 1")->fetchColumn());
+        $this->assertSame(1, (int)$this->db->query("SELECT COUNT(*) FROM tipos_ausencia WHERE nombre LIKE 'Libre disposici%'")->fetchColumn(), 'sin duplicado');
     }
 
     public function testSolapeSeRechaza(): void
