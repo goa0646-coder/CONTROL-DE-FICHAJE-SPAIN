@@ -14,7 +14,7 @@ const TURNOS_RESIDENCIA = [
 
 // Crea o actualiza los turnos (por nombre). Como horario habitual valen de lunes a viernes; en Planificación
 // se pueden poner cualquier día (fines de semana, rotaciones) y los descansos.
-// $filas: [[nombre, letra, color, entrada, salida, horas, departamento], …]. Devuelve [creados, actualizados].
+// $filas: [[nombre, letra, color, entrada, salida, horas, departamento, pausa (min, opcional)], …]. Devuelve [creados, actualizados].
 function guardar_turnos(PDO $db, array $filas): array
 {
     $hors = $deps = [];
@@ -27,7 +27,9 @@ function guardar_turnos(PDO $db, array $filas): array
     $res = [0, 0];
     $db->beginTransaction();
     try {
-        foreach ($filas as [$nombre, $letra, $color, $e, $s, $horas, $dep]) {
+        foreach ($filas as $fila) {
+            [$nombre, $letra, $color, $e, $s, $horas, $dep] = $fila;
+            $pausa = $fila[7] ?? null;   // minutos de pausa sin trabajar (partido); null = no tocar
             $nombre = trim($nombre);
             if ($nombre === '') continue;
             if (!preg_match('/^\d{2}:\d{2}$/', $e) || !preg_match('/^\d{2}:\d{2}$/', $s)) throw new DomainException("Pon entrada y salida en $nombre.");
@@ -41,13 +43,15 @@ function guardar_turnos(PDO $db, array $filas): array
             }
             $datos = [mb_substr(mb_strtoupper(trim($letra)), 0, 3), preg_match('/^#[0-9a-f]{6}$/i', $color) ? $color : color_turno($nombre, $e), $did];
             if ($id = $hors[normalizar($nombre)] ?? null) {
-                consulta($db, 'UPDATE horarios SET abreviatura = ?, color = ?, departamento_id = ?, flexible = 0, activo = 1 WHERE id = ?', [...$datos, $id]);
+                // Departamento en blanco = se conserva el que ya tenía
+                consulta($db, 'UPDATE horarios SET abreviatura = ?, color = ?, departamento_id = COALESCE(?, departamento_id), flexible = 0, activo = 1 WHERE id = ?', [...$datos, $id]);
                 $res[1]++;
             } else {
                 consulta($db, 'INSERT INTO horarios (nombre, flexible, margen_min, activo, abreviatura, color, departamento_id) VALUES (?, 0, 10, 1, ?, ?, ?)', [mb_substr($nombre, 0, 80), ...$datos]);
                 $id = $hors[normalizar($nombre)] = (int)$db->lastInsertId();
                 $res[0]++;
             }
+            if ($pausa !== null) consulta($db, 'UPDATE horarios SET pausa_min = ? WHERE id = ?', [max(0, min(600, (int)$pausa)), $id]);
             consulta($db, 'DELETE FROM horario_dias WHERE horario_id = ?', [$id]);
             for ($d = 1; $d <= 5; $d++) consulta($db, 'INSERT INTO horario_dias VALUES (?, ?, ?, ?, ?)', [$id, $d, "$e:00", "$s:00", $min($horas)]);
         }

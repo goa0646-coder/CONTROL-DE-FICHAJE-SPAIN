@@ -18,7 +18,7 @@ const HOJAS = [
 const CABECERAS = [
     'turnos' => ['nombre' => 'nombre', 'turno' => 'nombre', 'horario' => 'nombre', 'letra' => 'letra', 'abreviatura' => 'letra', 'color' => 'color',
         'entrada' => 'entrada', 'hora entrada' => 'entrada', 'inicio' => 'entrada', 'salida' => 'salida', 'hora salida' => 'salida', 'fin' => 'salida',
-        'horas' => 'horas', 'duracion' => 'horas', 'departamento' => 'departamento'],
+        'horas' => 'horas', 'duracion' => 'horas', 'departamento' => 'departamento', 'pausa' => 'pausa', 'pausa min' => 'pausa', 'pausa (min)' => 'pausa'],
     'ratios' => ['regla' => 'nombre', 'nombre' => 'nombre', 'turno' => 'turno', 'horario' => 'turno', 'puesto' => 'puesto', 'cargo' => 'puesto',
         'minimo' => 'personas', 'personas' => 'personas', 'minimo de empleados' => 'personas', 'dia' => 'dia', 'desde' => 'desde', 'fecha inicio' => 'desde',
         'hasta' => 'hasta', 'fecha fin' => 'hasta', 'festivos' => 'festivos', 'aplicable a festivos' => 'festivos', 'activa' => 'activo', 'activo' => 'activo'],
@@ -156,7 +156,8 @@ function aplicar_libro(PDO $db, array $yo, array $plan, bool $actualizar): array
     }
     if (isset($s['turnos'])) {
         [$c, $a] = guardar_turnos($db, array_map(fn($f) => [$f['nombre'], $f['letra'] ?? '', $f['color'] ?? '', hora_hhmm($f['entrada']), hora_hhmm($f['salida']),
-            ($f['horas'] ?? '') !== '' ? (hora_hhmm($f['horas']) ?? horas_desde_numero($f['horas'])) : duracion(hora_hhmm($f['entrada']), hora_hhmm($f['salida'])), $f['departamento'] ?? ''], $ok('turnos')));
+            ($f['horas'] ?? '') !== '' ? (hora_hhmm($f['horas']) ?? horas_desde_numero($f['horas'])) : duracion(hora_hhmm($f['entrada']), hora_hhmm($f['salida'])), $f['departamento'] ?? '',
+            ctype_digit($f['pausa'] ?? '') ? (int)$f['pausa'] : null], $ok('turnos')));
         $res['turnos'] = "$c nuevos, $a actualizados";
     }
     if (isset($s['personas']) && $s['personas']['filas']) {

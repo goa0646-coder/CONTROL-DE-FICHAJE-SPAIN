@@ -136,4 +136,17 @@ class TurnosTest extends Base
         $this->expectException(DomainException::class);
         cambiar_dia($this->db, $admin, $u, '2030-01-10', (string)$id["M $s"]);
     }
+
+    public function testPartidoGuardaPausa_YDepartamentoEnBlancoSeConserva(): void
+    {
+        $s = uniqid();
+        guardar_turnos($this->db, [["PARTIDO $s", 'P', '#0d9488', '07:30', '20:00', '10:45', "COORD $s", 105]]);
+        $h = array_values(array_filter(horarios($this->db), fn($x) => $x['nombre'] === "PARTIDO $s"))[0];
+        $this->assertSame(105, (int)$h['pausa_min']);
+        $this->assertSame(645, (int)$h['dias'][1]['minutos']);
+        // Se vuelve a cargar sin departamento ni pausa: se conservan los de antes.
+        guardar_turnos($this->db, [["partido $s", 'P', '#0d9488', '07:30', '20:00', '10:45', '']]);
+        $h2 = horarios($this->db)[$h['id']];
+        $this->assertSame([105, (int)$h['departamento_id']], [(int)$h2['pausa_min'], (int)$h2['departamento_id']]);
+    }
 }
