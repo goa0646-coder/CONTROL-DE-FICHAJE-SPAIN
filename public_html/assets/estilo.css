@@ -411,6 +411,13 @@ dialog.elegir-turno::backdrop { background: rgba(0, 0, 0, .35); }
 .grupo-op { margin: .6rem 0 .1rem; font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--gris); }
 .cuadrante tr td.corto, .cuadrante tr th.corto { background-color: rgba(224, 53, 43, .14); color: var(--rojo); }
 .cuadrante tr.totales td { background-color: var(--relleno); }
+/* Calendarios largos: la tabla se desplaza dentro de su caja y la fila de días (y la columna de nombres) se quedan fijas. */
+.cuadrante { max-height: calc(100vh - var(--barra) - 3rem); max-height: calc(100dvh - var(--barra) - 3rem); overflow: auto; }
+.cuadrante th { position: sticky; top: 0; z-index: 3; }
+.cuadrante th.persona { left: 0; z-index: 4; }
+.cuadrante tr th.corto { background-color: color-mix(in srgb, var(--rojo) 14%, var(--tarjeta)); }
+@media (max-width: 900px) { .cuadrante { max-height: calc(100vh - 9rem); max-height: calc(100dvh - 9rem); } }
+@media print { .cuadrante { max-height: none; overflow: visible; } }
 .cuadrante tr td.libre { background-color: color-mix(in srgb, var(--relleno) 80%, transparent); }
 .marca-grande { display: flex; align-items: center; justify-content: center; gap: .6rem; font-weight: 700; font-size: 1.8rem; margin: 0 0 1.5rem; }
 
