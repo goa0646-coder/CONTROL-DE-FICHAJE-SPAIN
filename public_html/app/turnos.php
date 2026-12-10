@@ -243,8 +243,11 @@ function cambiar_dia(PDO $db, array $yo, array $u, string $fecha, string $v, boo
 // Devuelve [fechas guardadas, avisos, error o null]. Un solo aviso a la persona, no uno por día.
 function cambiar_dias(PDO $db, array $yo, array $u, string $desde, string $hasta, string $v): array
 {
-    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $desde) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $hasta) || $hasta < $desde) throw new DomainException('Fechas no válidas.');
-    if ((strtotime($hasta) - strtotime($desde)) / 86400 > 61) throw new DomainException('Como máximo 62 días seguidos.');
+    // Fechas reales (no 2030-02-31 ni 9999-99-99): el tope de días se mide sobre las fechas ya interpretadas.
+    $d1 = DateTime::createFromFormat('!Y-m-d', $desde);
+    $d2 = DateTime::createFromFormat('!Y-m-d', $hasta);
+    if (!$d1 || !$d2 || $d1->format('Y-m-d') !== $desde || $d2->format('Y-m-d') !== $hasta || $d2 < $d1) throw new DomainException('Fechas no válidas.');
+    if ($d1->diff($d2)->days > 61) throw new DomainException('Como máximo 62 días seguidos.');
     $hechas = $avisos = [];
     $error = null;
     foreach (rango_fechas($desde, $hasta) as $f) {

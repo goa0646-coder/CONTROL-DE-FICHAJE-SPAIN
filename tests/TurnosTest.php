@@ -122,8 +122,14 @@ class TurnosTest extends Base
         [$hechas, , $error] = cambiar_dias($this->db, $admin, $u, '2030-01-06', '2030-01-08', (string)$ids["NOCHE $s"]);
         $this->assertCount(3, $hechas);
         $this->assertNull($error);
-        $this->expectException(DomainException::class);
-        cambiar_dias($this->db, $admin, $u, '2030-01-01', '2030-06-30', 'L');
+        foreach ([['2030-01-01', '2030-06-30'], ['2030-01-01', '9999-99-99'], ['2030-02-30', '2030-03-02'], ['2030-01-05', '2030-01-01']] as [$a, $b]) {
+            try {
+                cambiar_dias($this->db, $admin, $u, $a, $b, 'L');
+                $this->fail("debía rechazar $a–$b");
+            } catch (DomainException $e) {
+                $this->assertNotSame('', $e->getMessage());
+            }
+        }
     }
 
     public function testOpcionesPrimeroSuDepartamento(): void
