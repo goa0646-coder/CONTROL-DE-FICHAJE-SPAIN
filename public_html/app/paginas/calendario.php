@@ -15,7 +15,10 @@ if (es_post() && ($_POST['que'] ?? '') === 'celda') {
         $u = usuario(db(), (int)($_POST['u'] ?? 0));
         if (!$editar || !$u || !$u['activo'] || !puede_ver($yo, $u) || $u['rol'] === 'inspeccion') throw new DomainException('No puedes cambiar el turno de esta persona.');
         $f = (string)($_POST['f'] ?? '');
-        [$hechas, $avisos, $error] = cambiar_dias(db(), $yo, $u, $f, (string)($_POST['hasta'] ?? '') ?: $f, (string)($_POST['v'] ?? ''));
+        $v = (string)($_POST['v'] ?? '');
+        $fin = (string)($_POST['hasta'] ?? '') ?: $f;
+        [$hechas, $avisos, $error] = ($v === 'F' || ($v !== '' && $v[0] === 'A')) ? marcar_dias(db(), $yo, $u, $v, $f, $fin) : cambiar_dias(db(), $yo, $u, $f, $fin, $v);
+        $hechas = array_slice($hechas, 0, 62); // solo se devuelven las casillas que caben en pantalla
         // Un solo día que falla: error normal. Varios: se devuelven los que sí se guardaron y el motivo del que paró.
         if (!$hechas && $error) throw new DomainException(preg_replace('/^\d\d\/\d\d: /', '', $error));
         $celdas = [];
@@ -123,7 +126,7 @@ cabecera('Calendario', $yo);
 <?php if ($editar):
     $turnos = array_values(array_map(fn($h) => ['id' => (int)$h['id'], 'letra' => $h['abreviatura'], 'color' => $h['color'], 'nombre' => $h['nombre'], 'dep' => $h['departamento_id'] ? (int)$h['departamento_id'] : null,
         'horas' => ($d1 = $h['dias'] ? reset($h['dias']) : null) && $d1['entrada'] && !$h['flexible'] ? substr($d1['entrada'], 0, 5) . '–' . substr($d1['salida'], 0, 5) : ''], array_filter($hors, fn($h) => $h['activo']))); ?>
-<dialog class="elegir-turno" data-turnos="<?= e(json_encode($turnos, JSON_UNESCAPED_UNICODE)) ?>" data-csrf="<?= e($_SESSION['csrf']) ?>">
+<dialog class="elegir-turno" data-turnos="<?= e(json_encode($turnos, JSON_UNESCAPED_UNICODE)) ?>" data-ausencias="<?= e(json_encode($yo['rol'] === 'admin' ? array_values(array_map(fn($t) => ['id' => (int)$t['id'], 'nombre' => $t['nombre'], 'color' => $t['color']], array_filter(tipos_ausencia(db()), fn($t) => !$t['por_horas']))) : [], JSON_UNESCAPED_UNICODE)) ?>" data-csrf="<?= e($_SESSION['csrf']) ?>">
   <form method="dialog">
     <h3 data-titulo></h3>
     <p class="nota" data-actual></p>

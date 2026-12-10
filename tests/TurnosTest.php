@@ -190,4 +190,31 @@ class TurnosTest extends Base
         $act = fn(int $id) => (int)consulta($this->db, 'SELECT activo FROM horarios WHERE id = ?', [$id])->fetchColumn();
         $this->assertSame([0, 1], [$act($viejo), $act($enUso)]);
     }
+
+    public function testAdministracionPoneAusenciaYFestivoDesdeElCalendario(): void
+    {
+        $admin = $this->usuario(['rol' => 'admin']);
+        $u = $this->usuario();
+        $tipo = (int)consulta($this->db, "SELECT id FROM tipos_ausencia WHERE nombre = 'Baja por IT'")->fetchColumn();
+        [$hechas, , $error] = marcar_dias($this->db, $admin, $u, "A$tipo", '2031-01-01', '2031-01-31');
+        $this->assertCount(31, $hechas);
+        $this->assertNull($error);
+        $c = calendario_teorico($this->db, $u, '2031-01-15', '2031-01-15')['2031-01-15'];
+        $this->assertSame('Baja por IT', $c['ausencia']['tipo']);
+        // Ya tiene una ausencia esos días: no se pisa.
+        $this->expectException(DomainException::class);
+        marcar_dias($this->db, $admin, $u, "A$tipo", '2031-01-10', '2031-01-12');
+    }
+
+    public function testFestivoDesdeElCalendarioYSoloAdministracion(): void
+    {
+        $admin = $this->usuario(['rol' => 'admin']);
+        $u = $this->usuario();
+        marcar_dias($this->db, $admin, $u, 'F', '2031-02-03', '2031-02-04');
+        marcar_dias($this->db, $admin, $u, 'F', '2031-02-04', '2031-02-04'); // repetir no duplica
+        $this->assertSame(2, (int)consulta($this->db, "SELECT COUNT(*) FROM festivos WHERE fecha IN ('2031-02-03','2031-02-04') AND centro_id <=> ?", [$u['centro_id']])->fetchColumn());
+        $resp = $this->usuario(['rol' => 'responsable']);
+        $this->expectException(DomainException::class);
+        marcar_dias($this->db, $resp, $u, 'F', '2031-02-05', '2031-02-05');
+    }
 }

@@ -239,15 +239,42 @@ function cambiar_dia(PDO $db, array $yo, array $u, string $fecha, string $v, boo
     return array_column($mal, 2);
 }
 
+// Fechas reales (no 2030-02-31 ni 9999-99-99) y no más de $max días seguidos: el tope se mide sobre las fechas ya interpretadas.
+function validar_rango(string $desde, string $hasta, int $max): void
+{
+    $d1 = DateTime::createFromFormat('!Y-m-d', $desde);
+    $d2 = DateTime::createFromFormat('!Y-m-d', $hasta);
+    if (!$d1 || !$d2 || $d1->format('Y-m-d') !== $desde || $d2->format('Y-m-d') !== $hasta || $d2 < $d1) throw new DomainException('Fechas no válidas.');
+    if ($d1->diff($d2)->days >= $max) throw new DomainException("Como máximo $max días seguidos.");
+}
+
+// Administración, desde el calendario: ausencia (IT, vacaciones, libre disposición, maternidad…) o festivo en varios días seguidos.
+// $v = «A<tipo>» o «F». Devuelve [fechas guardadas, avisos, error].
+function marcar_dias(PDO $db, array $yo, array $u, string $v, string $desde, string $hasta): array
+{
+    if ($yo['rol'] !== 'admin') throw new DomainException('Solo administración puede poner ausencias y festivos desde aquí.');
+    validar_rango($desde, $hasta, 400);
+    $dias = rango_fechas($desde, $hasta);
+    if ($v === 'F') {
+        $n = 0;
+        foreach (array_slice($dias, 0, 62) as $f) {
+            if (consulta($db, 'SELECT 1 FROM festivos WHERE fecha = ? AND centro_id <=> ?', [$f, $u['centro_id']])->fetchColumn()) continue;
+            consulta($db, 'INSERT INTO festivos (centro_id, fecha, nombre) VALUES (?, ?, ?)', [$u['centro_id'], $f, 'Festivo']);
+            $n++;
+        }
+        auditar($db, (int)$yo['id'], 'festivo_desde_calendario', "centro=" . ($u['centro_id'] ?? 'todos') . " $desde $hasta nuevos=$n");
+        return [array_slice($dias, 0, 62), [], count($dias) > 62 ? 'Como máximo 62 días de festivo seguidos.' : null];
+    }
+    if (!preg_match('/^A(\d+)$/', $v, $m)) throw new DomainException('Opción no válida.');
+    marcar_ausencia($db, $yo, $u, (int)$m[1], $desde, $hasta);
+    return [$dias, [], null];
+}
+
 // Mismo turno varios días seguidos (máx. 62). Cada día pasa por las reglas del convenio; si uno no se puede, se para ahí.
 // Devuelve [fechas guardadas, avisos, error o null]. Un solo aviso a la persona, no uno por día.
 function cambiar_dias(PDO $db, array $yo, array $u, string $desde, string $hasta, string $v): array
 {
-    // Fechas reales (no 2030-02-31 ni 9999-99-99): el tope de días se mide sobre las fechas ya interpretadas.
-    $d1 = DateTime::createFromFormat('!Y-m-d', $desde);
-    $d2 = DateTime::createFromFormat('!Y-m-d', $hasta);
-    if (!$d1 || !$d2 || $d1->format('Y-m-d') !== $desde || $d2->format('Y-m-d') !== $hasta || $d2 < $d1) throw new DomainException('Fechas no válidas.');
-    if ($d1->diff($d2)->days > 61) throw new DomainException('Como máximo 62 días seguidos.');
+    validar_rango($desde, $hasta, 62);
     $hechas = $avisos = [];
     $error = null;
     foreach (rango_fechas($desde, $hasta) as $f) {
