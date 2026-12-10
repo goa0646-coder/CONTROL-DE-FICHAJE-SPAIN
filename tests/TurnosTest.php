@@ -107,6 +107,25 @@ class TurnosTest extends Base
         $this->assertFalse(consulta($this->db, "SELECT 1 FROM planificacion WHERE usuario_id = ? AND fecha = '2030-01-07'", [$u['id']])->fetchColumn(), 'habitual = sin planificación');
     }
 
+    public function testMismoTurnoVariosDiasSeguidos(): void
+    {
+        $s = uniqid();
+        guardar_turnos($this->db, [["NOCHE $s", 'N', '#6d28d9', '23:00', '07:00', '8:00', ''], ["TARDE $s", 'T', '#f59e0b', '15:00', '23:00', '8:00', '']]);
+        $ids = consulta($this->db, 'SELECT nombre, id FROM horarios WHERE nombre IN (?, ?)', ["NOCHE $s", "TARDE $s"])->fetchAll(PDO::FETCH_KEY_PAIR);
+        $admin = $this->usuario(['rol' => 'admin']);
+        $u = $this->usuario();
+        [$hechas, , $error] = cambiar_dias($this->db, $admin, $u, '2030-01-01', '2030-01-05', (string)$ids["TARDE $s"]);
+        $this->assertSame(['2030-01-01', '2030-01-02', '2030-01-03', '2030-01-04', '2030-01-05'], $hechas);
+        $this->assertNull($error);
+        $this->assertSame(5, (int)consulta($this->db, "SELECT COUNT(*) FROM planificacion WHERE usuario_id = ? AND fecha BETWEEN '2030-01-01' AND '2030-01-05' AND horario_id = ?", [$u['id'], $ids["TARDE $s"]])->fetchColumn());
+        // Otro rango con otro turno: se guardan los tres días.
+        [$hechas, , $error] = cambiar_dias($this->db, $admin, $u, '2030-01-06', '2030-01-08', (string)$ids["NOCHE $s"]);
+        $this->assertCount(3, $hechas);
+        $this->assertNull($error);
+        $this->expectException(DomainException::class);
+        cambiar_dias($this->db, $admin, $u, '2030-01-01', '2030-06-30', 'L');
+    }
+
     public function testOpcionesPrimeroSuDepartamento(): void
     {
         $h = [1 => ['activo' => 1, 'abreviatura' => 'M', 'nombre' => 'AUX M', 'departamento_id' => 5, 'flexible' => 0, 'dias' => [1 => ['entrada' => '07:00:00', 'salida' => '15:00:00']]],

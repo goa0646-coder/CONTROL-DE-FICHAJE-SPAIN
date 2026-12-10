@@ -214,7 +214,7 @@ function cerrar_jornadas(PDO $db, ?string $ahora = null): int
 
 // Cambia el turno de una persona un día: '' = su horario habitual, 'L' = descanso, número = turno.
 // Comprueba el convenio: si algo bloquea, no se guarda y lanza el motivo. Devuelve los avisos (no bloquean).
-function cambiar_dia(PDO $db, array $yo, array $u, string $fecha, string $v): array
+function cambiar_dia(PDO $db, array $yo, array $u, string $fecha, string $v, bool $avisar = true): array
 {
     if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha)) throw new DomainException('Fecha no válida.');
     if ($v !== '' && $v !== 'L' && !isset(horarios($db)[(int)$v])) throw new DomainException('Turno no válido.');
@@ -234,9 +234,31 @@ function cambiar_dia(PDO $db, array $yo, array $u, string $fecha, string $v): ar
         $db->rollBack();
         throw $e;
     }
-    notificar($db, (int)$u['id'], 'horario:' . ahora() . ":{$u['id']}:$fecha", 'Tu turno del ' . date('d/m', strtotime($fecha)) . ' ha cambiado. Revísalo en el calendario.', 'calendario');
+    if ($avisar) notificar($db, (int)$u['id'], 'horario:' . ahora() . ":{$u['id']}:$fecha", 'Tu turno del ' . date('d/m', strtotime($fecha)) . ' ha cambiado. Revísalo en el calendario.', 'calendario');
     auditar($db, (int)$yo['id'], 'planificacion', "usuario={$u['id']} fecha=$fecha valor=" . ($v === '' ? 'habitual' : $v));
     return array_column($mal, 2);
+}
+
+// Mismo turno varios días seguidos (máx. 62). Cada día pasa por las reglas del convenio; si uno no se puede, se para ahí.
+// Devuelve [fechas guardadas, avisos, error o null]. Un solo aviso a la persona, no uno por día.
+function cambiar_dias(PDO $db, array $yo, array $u, string $desde, string $hasta, string $v): array
+{
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $desde) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $hasta) || $hasta < $desde) throw new DomainException('Fechas no válidas.');
+    if ((strtotime($hasta) - strtotime($desde)) / 86400 > 61) throw new DomainException('Como máximo 62 días seguidos.');
+    $hechas = $avisos = [];
+    $error = null;
+    foreach (rango_fechas($desde, $hasta) as $f) {
+        try {
+            $avisos = array_merge($avisos, cambiar_dia($db, $yo, $u, $f, $v, false));
+            $hechas[] = $f;
+        } catch (DomainException $e) {
+            $error = date('d/m', strtotime($f)) . ': ' . $e->getMessage();
+            break;
+        }
+    }
+    if ($hechas) notificar($db, (int)$u['id'], 'horario:' . ahora() . ":{$u['id']}:$desde", $desde === end($hechas) ? 'Tu turno del ' . date('d/m', strtotime($desde)) . ' ha cambiado. Revísalo en el calendario.'
+        : 'Tus turnos del ' . date('d/m', strtotime($desde)) . ' al ' . date('d/m', strtotime(end($hechas))) . ' han cambiado. Revísalos en el calendario.', 'calendario');
+    return [$hechas, array_values(array_unique($avisos)), $error];
 }
 
 // Opciones de turno para una persona: primero los de su departamento, luego el resto. [grupo => [id => texto]].

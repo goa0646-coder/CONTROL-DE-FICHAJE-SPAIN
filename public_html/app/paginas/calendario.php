@@ -15,9 +15,15 @@ if (es_post() && ($_POST['que'] ?? '') === 'celda') {
         $u = usuario(db(), (int)($_POST['u'] ?? 0));
         if (!$editar || !$u || !$u['activo'] || !puede_ver($yo, $u) || $u['rol'] === 'inspeccion') throw new DomainException('No puedes cambiar el turno de esta persona.');
         $f = (string)($_POST['f'] ?? '');
-        $avisos = cambiar_dia(db(), $yo, $u, $f, (string)($_POST['v'] ?? ''));
-        [$txt, $fondo, $titulo] = celda_turno(calendario_teorico(db(), $u, $f, $f)[$f], horarios(db()), true);
-        exit(json_encode(['txt' => $txt, 'fondo' => $fondo, 'titulo' => $titulo, 'avisos' => $avisos], JSON_UNESCAPED_UNICODE));
+        [$hechas, $avisos, $error] = cambiar_dias(db(), $yo, $u, $f, (string)($_POST['hasta'] ?? '') ?: $f, (string)($_POST['v'] ?? ''));
+        // Un solo día que falla: error normal. Varios: se devuelven los que sí se guardaron y el motivo del que paró.
+        if (!$hechas && $error) throw new DomainException(preg_replace('/^\d\d\/\d\d: /', '', $error));
+        $celdas = [];
+        foreach ($hechas as $d) {
+            [$txt, $fondo, $titulo] = celda_turno(calendario_teorico(db(), $u, $d, $d)[$d], horarios(db()), true);
+            $celdas[] = ['f' => $d, 'txt' => $txt, 'fondo' => $fondo, 'titulo' => $titulo];
+        }
+        exit(json_encode(['celdas' => $celdas, 'avisos' => $avisos, 'error' => $error], JSON_UNESCAPED_UNICODE));
     } catch (DomainException $e) {
         http_response_code(422);
         exit(json_encode(['error' => $e->getMessage()], JSON_UNESCAPED_UNICODE));
@@ -119,12 +125,13 @@ cabecera('Calendario', $yo);
   <form method="dialog">
     <h3 data-titulo></h3>
     <p class="nota" data-actual></p>
+    <label class="hasta-turno">Aplicar hasta el día <input type="date" data-hasta> <small class="nota">(deja el mismo día para uno solo)</small></label>
     <div class="opciones-turno" data-opciones></div>
     <p class="nota" data-estado></p>
     <button value="cancelar" class="secundario">Cerrar</button>
   </form>
 </dialog>
-<p class="nota">Pulsa en el día de una persona para cambiar su turno. Se guarda al momento, con las reglas del convenio, y se le avisa.</p>
+<p class="nota">Pulsa en el día de una persona para cambiar su turno; para varios días seguidos (p. ej. del 1 al 5), pulsa el primero y elige «Aplicar hasta» el último. Se guarda al momento, con las reglas del convenio, y se le avisa.</p>
 <?php endif ?>
 <?php if ($cortos): ?><p class="aviso error">Hay <?= count($cortos) ?> días que no cumplen el ratio (en rojo): falta o sobra gente en algún turno. Pasa el ratón por el número para ver el detalle. Revísalos en <a href="?p=planificacion">Planificación</a> o busca sustituto.</p><?php endif ?>
 <?php $usados = []; foreach ($cals as $cal) foreach ($cal as $c) if (!$c['ausencia'] && !empty($c['horario_id']) && $c['turno']) $usados[$c['horario_id']] = true;

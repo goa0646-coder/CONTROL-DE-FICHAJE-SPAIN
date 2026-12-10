@@ -220,10 +220,12 @@ for (const dlg of document.querySelectorAll('dialog.elegir-turno')) {
   let celda = null;
   const boton = (v, letra, color, txt, sub) => `<button type="button" data-v="${v}" class="op-turno"><span class="letra-turno" style="background:${color || '#6b7280'}">${letra}</span><span>${txt}${sub ? `<small>${sub}</small>` : ''}</span></button>`;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const hasta = dlg.querySelector('[data-hasta]');
   const abrir = td => {
     celda = td;
     const dep = td.dataset.d, [a, m, d] = td.dataset.f.split('-');
     dlg.querySelector('[data-titulo]').textContent = `${td.dataset.n} · ${d}/${m}/${a}`;
+    if (hasta) { hasta.min = td.dataset.f; hasta.value = td.dataset.f; }
     const act = dlg.querySelector('[data-actual]');
     if (act) act.textContent = td.title ? 'Ahora: ' + td.title : '';
     const suyos = turnos.filter(t => dep && t.dep == dep), otros = turnos.filter(t => !(dep && t.dep == dep));
@@ -242,13 +244,21 @@ for (const dlg of document.querySelectorAll('dialog.elegir-turno')) {
     estado.textContent = 'Guardando…';
     const f = new FormData();
     f.append('csrf', dlg.dataset.csrf); f.append('que', 'celda'); f.append('u', celda.dataset.u); f.append('f', celda.dataset.f); f.append('v', b.dataset.v);
+    if (hasta && hasta.value > celda.dataset.f) f.append('hasta', hasta.value);
     try {
       const r = await fetch(location.href, { method: 'POST', body: f });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || 'No se pudo guardar');
-      celda.textContent = j.txt; celda.title = j.titulo; celda.style.background = j.fondo || '';
-      celda.classList.toggle('turno', !!j.fondo); celda.classList.toggle('descanso', j.txt === 'D');
-      if (j.avisos.length) { estado.textContent = 'Guardado. Ojo: ' + j.avisos.join(' '); } else dlg.close();
+      for (const c of j.celdas) {
+        const t = document.querySelector(`td.editable[data-u="${celda.dataset.u}"][data-f="${c.f}"]`);
+        if (!t) continue;
+        t.textContent = c.txt; t.title = c.titulo; t.style.background = c.fondo || '';
+        t.classList.toggle('turno', !!c.fondo); t.classList.toggle('descanso', c.txt === 'D');
+      }
+      const n = j.celdas.length, msg = [];
+      if (j.error) msg.push(`Guardados ${n} día${n > 1 ? 's' : ''}. Se paró en ${j.error}`);
+      else if (j.avisos.length) msg.push((n > 1 ? `Guardados ${n} días. ` : 'Guardado. ') + 'Ojo: ' + j.avisos.join(' '));
+      if (msg.length) estado.textContent = msg.join(' '); else dlg.close();
     } catch (e) { estado.textContent = e.message; }
   });
 }
