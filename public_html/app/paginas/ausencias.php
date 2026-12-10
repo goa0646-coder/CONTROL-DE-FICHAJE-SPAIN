@@ -53,10 +53,9 @@ cabecera('Ausencias y vacaciones', $u);
   <?= csrf_campo() ?>
   <h2>Pedir</h2>
   <?php if (!$tipos): ?><p class="aviso error"><?= icono('alerta') ?><span>No hay tipos de ausencia activos. <?= $u['rol'] === 'admin' ? 'Actívalos en <a href="?p=horarios">Horarios → Tipos de ausencia</a>.' : 'Avisa a la empresa para que los active.' ?></span></p><?php endif ?>
-  <label>Tipo <select name="tipo_id" required>
-    <option value="">Elige…</option>
-    <?php foreach ($tipos as $id => $t): ?><option value="<?= e($id) ?>" data-horas="<?= e($t['por_horas']) ?>" data-justificante="<?= e($t['justificante']) ?>"><?= e($t['nombre']) ?><?= isset($saldos[$id]) ? ' — te quedan ' . (float)$saldos[$id]['disponible'] . ' de ' . (float)$saldos[$id]['asignado'] . ' (' . (float)$saldos[$id]['consumido'] . ' disfrutados)' : '' ?></option><?php endforeach ?>
-  </select></label>
+  <fieldset class="tipos-boton"><legend>Tipo</legend>
+    <?php foreach ($tipos as $id => $t): ?><label><input type="radio" name="tipo_id" value="<?= e($id) ?>" required data-horas="<?= e($t['por_horas']) ?>" data-justificante="<?= e($t['justificante']) ?>"><span><strong><?= e($t['nombre']) ?></strong><?= isset($saldos[$id]) ? '<small>Te quedan ' . (float)$saldos[$id]['disponible'] . ' de ' . (float)$saldos[$id]['asignado'] . ' (' . (float)$saldos[$id]['consumido'] . ' disfrutados)</small>' : '' ?></span></label><?php endforeach ?>
+  </fieldset>
   <div class="filtros">
     <label>Desde <input type="date" name="desde" required></label>
     <label data-dias>Hasta <input type="date" name="hasta"></label>

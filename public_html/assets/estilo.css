@@ -658,3 +658,13 @@ blockquote { margin: .4rem 0; padding: .5rem .8rem; border-left: 3px solid var(-
 .editar-excel td[contenteditable] { cursor: text; }
 .editar-excel td[contenteditable]:focus { outline: 2px solid var(--acento); outline-offset: -2px; background: var(--tarjeta); }
 .editar-excel td.editada { background: color-mix(in srgb, var(--acento) 16%, var(--tarjeta)); font-weight: 600; }
+
+/* Tipo de ausencia: botones grandes en vez de desplegable (fallan menos en móvil). */
+.tipos-boton { border: 0; padding: 0; margin: 0 0 .8rem; display: grid; gap: .5rem; }
+.tipos-boton legend { padding: 0; margin-bottom: .4rem; font-weight: 600; }
+.tipos-boton label { margin: 0; display: block; }
+.tipos-boton input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.tipos-boton span { display: flex; flex-direction: column; gap: .15rem; padding: .7rem .9rem; border: 2px solid var(--acento-borde); border-radius: 10px; cursor: pointer; min-height: 44px; justify-content: center; }
+.tipos-boton small { opacity: .75; }
+.tipos-boton input:checked + span { border-color: var(--acento); background: var(--acento-suave); }
+.tipos-boton input:focus-visible + span { outline: 3px solid var(--acento); outline-offset: 2px; }

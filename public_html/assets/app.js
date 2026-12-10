@@ -104,15 +104,15 @@ for (const b of document.querySelectorAll('[data-imprimir]')) b.addEventListener
 
 // Ausencias: por días o por horas según el tipo.
 for (const f of document.querySelectorAll('form[data-ausencia]')) {
-  const sel = f.tipo_id;
   const pinta = () => {
-    const o = sel.selectedOptions[0];
+    const o = f.querySelector('input[name=tipo_id]:checked');
     const horas = o && o.dataset.horas === '1';
     for (const el of f.querySelectorAll('[data-horas]')) el.hidden = !horas;
     for (const el of f.querySelectorAll('[data-dias]')) el.hidden = horas;
     f.querySelector('[data-pide]').hidden = !(o && o.dataset.justificante === '1');
   };
-  sel.addEventListener('change', pinta); pinta();
+  for (const r of f.querySelectorAll('input[name=tipo_id]')) r.addEventListener('change', pinta);
+  pinta();
 }
 
 // Avisos push: suscribe este navegador (sin contenido; el service worker pide el texto a INDA).
