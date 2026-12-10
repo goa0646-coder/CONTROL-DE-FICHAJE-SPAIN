@@ -26,10 +26,19 @@ if (es_post()) {
         if ($que === 'leer') {
             $f = $_FILES['archivo'] ?? null;
             if (!$f || $f['error'] !== UPLOAD_ERR_OK || $f['size'] > 10 * 1024 * 1024) throw new DomainException('Elige el Excel o CSV (máximo 10 MB).');
-            $_SESSION['importacion'] = preparar_libro(db(), leer_libro($f['tmp_name'], strtolower(pathinfo($f['name'], PATHINFO_EXTENSION)))) + ['archivo' => basename($f['name'])];
+            $libro = leer_libro($f['tmp_name'], strtolower(pathinfo($f['name'], PATHINFO_EXTENSION)));
+            $_SESSION['importacion'] = preparar_libro(db(), $libro) + ['archivo' => basename($f['name'])];
+            $_SESSION['importacion_libro'] = strlen(serialize($libro)) < 6 * 1024 * 1024 ? $libro : null; // sin el libro no se puede editar a mano
+        } elseif ($que === 'editar' && isset($_SESSION['importacion'], $_SESSION['importacion_libro'])) {
+            $cambios = json_decode((string)($_POST['cambios'] ?? ''), true);
+            if (!is_array($cambios) || !$cambios) throw new DomainException('No hay cambios que aplicar.');
+            $libro = cambiar_libro($_SESSION['importacion_libro'], $cambios);
+            $_SESSION['importacion'] = preparar_libro(db(), $libro) + ['archivo' => $_SESSION['importacion']['archivo']];
+            $_SESSION['importacion_libro'] = $libro;
+            aviso('Cambios aplicados (' . count($cambios) . '). Revisa de nuevo lo que sale abajo.');
         } elseif ($que === 'aplicar' && ($plan = $_SESSION['importacion'] ?? null)) {
             $res = aplicar_libro(db(), $yo, $plan, isset($_POST['actualizar']), isset($_POST['sustituir']));
-            unset($_SESSION['importacion']);
+            unset($_SESSION['importacion'], $_SESSION['importacion_libro']);
             $enviados = 0;
             if (isset($_POST['bienvenida'])) foreach ($res['_nuevos'] ?? [] as $uid) $enviados += enviar_bienvenida(db(), usuario(db(), $uid));
             unset($res['_nuevos']);
@@ -38,7 +47,7 @@ if (es_post()) {
                 . (isset($_POST['bienvenida']) && $enviados ? " Emails de bienvenida: $enviados." : ''));
             redirigir('importar');
         } else {
-            unset($_SESSION['importacion']);
+            unset($_SESSION['importacion'], $_SESSION['importacion_libro']);
         }
     } catch (DomainException $e) {
         aviso($e->getMessage(), 'error');
@@ -159,6 +168,26 @@ cabecera('Importar desde Excel', $yo);
   <?php endif ?>
 </details>
 <?php endforeach ?>
+
+<?php if (!empty($_SESSION['importacion_libro'])): $libro_ed = $_SESSION['importacion_libro']; ?>
+<form method="post" class="tarjeta" data-editar-excel>
+  <?= csrf_campo() ?>
+  <h2>Editar el Excel antes de importar</h2>
+  <p class="nota">Pulsa una casilla para cambiarla (el archivo original no se toca). Cuando termines, «Aplicar cambios» vuelve a revisar todo con lo nuevo. Se muestran las primeras 300 filas de cada hoja.</p>
+  <input type="hidden" name="cambios" value="">
+  <?php foreach (array_keys($libro_ed) as $hi => $hn): $hoja = $libro_ed[$hn]; $ancho = min(60, max(array_map('count', $hoja) ?: [0])); ?>
+  <details>
+    <summary><?= e($hn) ?> · <?= count($hoja) ?> filas</summary>
+    <div class="editar-excel"><table>
+      <?php foreach (array_slice($hoja, 0, 300, true) as $fi => $fila): ?>
+      <tr><th><?= $fi + 1 ?></th><?php for ($c = 0; $c < $ancho; $c++): ?><td contenteditable="true" data-h="<?= $hi ?>" data-f="<?= $fi ?>" data-c="<?= $c ?>"><?= e($fila[$c] ?? '') ?></td><?php endfor ?></tr>
+      <?php endforeach ?>
+    </table></div>
+  </details>
+  <?php endforeach ?>
+  <p><button name="que" value="editar" class="secundario" disabled data-aplicar-cambios>Aplicar cambios</button> <span class="nota" data-cuenta></span></p>
+</form>
+<?php endif ?>
 
 <form method="post" class="tarjeta">
   <?= csrf_campo() ?>

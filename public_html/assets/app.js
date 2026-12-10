@@ -263,6 +263,19 @@ for (const dlg of document.querySelectorAll('dialog.elegir-turno')) {
   });
 }
 
+// Importar desde Excel: casillas editables antes de subir; los cambios viajan juntos al pulsar «Aplicar cambios».
+for (const f of document.querySelectorAll('form[data-editar-excel]')) {
+  const cambios = new Map(), boton = f.querySelector('[data-aplicar-cambios]'), cuenta = f.querySelector('[data-cuenta]');
+  f.addEventListener('input', ev => {
+    const td = ev.target.closest('td[data-h]');
+    if (!td) return;
+    cambios.set(td.dataset.h + '|' + td.dataset.f + '|' + td.dataset.c, [+td.dataset.h, +td.dataset.f, +td.dataset.c, td.textContent]);
+    td.classList.add('editada'); boton.disabled = false; cuenta.textContent = cambios.size + ' casillas cambiadas';
+  });
+  f.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.closest('td[data-h]')) { ev.preventDefault(); ev.target.blur(); } });
+  f.addEventListener('submit', () => { f.cambios.value = JSON.stringify([...cambios.values()]); });
+}
+
 // Firma requerida en anuncios: trazo con el dedo o el ratón; se envía como JPEG con fondo blanco y, si hay permiso, la ubicación.
 for (const f of document.querySelectorAll('[data-firma-anuncio]')) {
   const cv = f.querySelector('canvas'), cx = cv.getContext('2d');

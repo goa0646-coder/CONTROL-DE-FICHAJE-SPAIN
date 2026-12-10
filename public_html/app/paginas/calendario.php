@@ -96,11 +96,13 @@ cabecera('Calendario', $yo);
   <?php if ($jefe): ?>
   <tr class="totales"><td class="persona"><small>Trabajan</small></td><?php foreach ($fechas as $f): ?><td class="<?= isset($cortos[$f]) ? 'corto' : '' ?>" title="<?= isset($desv[$f]) ? e(ucfirst(implode(' · ', $desv[$f]))) : '' ?>"><?= $trabajan[$f] ?></td><?php endforeach ?></tr>
   <?php endif ?>
-  <?php foreach ($personas as $p):
+  <?php foreach (agrupar_por_cargo($personas, $pts, $pp) as [$gid, $gnombre, $gente]): $gcolor = color_cargo($gid); ?>
+  <tr class="grupo-cal" style="--g:<?= $gcolor ?>"><td colspan="<?= count($fechas) + 1 ?>"><span><?= e($gnombre) ?> · <?= count($gente) ?></span></td></tr>
+  <?php foreach ($gente as $p):
       $cal = $cals[$p['id']];
       $detalle = $jefe || $p['id'] == $yo['id'];
       $mes_min = array_sum(array_map(fn($c) => $c['ausencia'] || $c['festivo'] ? 0 : $c['minutos'], $cal)); ?>
-  <tr><td class="persona"><span class="con-avatar"><?= avatar($p, 'mini') ?> <span class="quien-cal"><?= $yo['rol'] === 'admin' ? '<a href="?p=usuarios&u=' . e($p['id']) . '" title="Abrir su ficha">' . e(nombre($p)) . '</a>' : e(nombre($p)) ?>
+  <tr style="--g:<?= $gcolor ?>" class="de-cargo"><td class="persona"><span class="con-avatar"><?= avatar($p, 'mini') ?> <span class="quien-cal"><?= $yo['rol'] === 'admin' ? '<a href="?p=usuarios&u=' . e($p['id']) . '" title="Abrir su ficha">' . e(nombre($p)) . '</a>' : e(nombre($p)) ?>
     <?php if ($jefe): ?><small><?= horas($mes_min * 60) ?> h<?= ($pp[$p['id']] ?? []) ? ' · ' . e(implode(', ', array_intersect_key($pts, array_flip($pp[$p['id']])))) : '' ?></small><?php endif ?></span></span></td>
     <?php foreach ($cal as $f => $c):
         $clase = ($f === $hoy ? 'hoy ' : '') . (!$c['laborable'] || $c['festivo'] ? 'libre ' : '');
@@ -115,7 +117,7 @@ cabecera('Calendario', $yo);
         echo '<td class="' . $clase . ($editable ? ' editable' : '') . '" title="' . e($titulo) . '"' . ($fondo ? ' style="background:' . e($fondo) . '"' : '')
             . ($editable ? ' data-u="' . e($p['id']) . '" data-f="' . $f . '" data-n="' . e(nombre($p)) . '" data-d="' . e($p['departamento_id']) . '" tabindex="0"' : '') . '>' . e($txt) . '</td>';
     endforeach ?></tr>
-  <?php endforeach ?>
+  <?php endforeach; endforeach ?>
 </table>
 <?php endif ?>
 <?php if ($editar):

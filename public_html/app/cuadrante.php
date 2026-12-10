@@ -7,6 +7,30 @@ function puestos(PDO $db): array
     return $db->query('SELECT id, nombre FROM puestos WHERE activo = 1 ORDER BY nombre')->fetchAll(PDO::FETCH_KEY_PAIR);
 }
 
+// Color de cada puesto (cargo profesional): el mismo siempre, según su número. Sin cargo: gris.
+const COLORES_CARGO = ['#2563eb', '#16a34a', '#d97706', '#9333ea', '#0891b2', '#dc2626', '#65a30d', '#db2777', '#4f46e5', '#0d9488'];
+function color_cargo(?int $puesto_id): string
+{
+    return $puesto_id ? COLORES_CARGO[$puesto_id % count(COLORES_CARGO)] : '#6b7280';
+}
+
+// Personas juntas por cargo: [[puesto_id|null, nombre, [personas…]], …]. Cargo de una persona = el primero de sus puestos por nombre
+// (los que tengan varios van con ese). Los grupos van por nombre de cargo; «Sin cargo» al final. Dentro, se mantiene el orden dado.
+function agrupar_por_cargo(array $personas, array $puestos, array $por_persona): array
+{
+    asort($puestos, SORT_NATURAL | SORT_FLAG_CASE);
+    $g = [];
+    foreach ($personas as $p) {
+        $mios = array_intersect_key($puestos, array_flip($por_persona[$p['id']] ?? []));
+        $id = $mios ? array_key_first($mios) : 0;
+        $g[$id][] = $p;
+    }
+    $out = [];
+    foreach ($puestos as $id => $nombre) if (isset($g[$id])) $out[] = [$id, $nombre, $g[$id]];
+    if (isset($g[0])) $out[] = [null, 'Sin cargo', $g[0]];
+    return $out;
+}
+
 // [usuario_id => [puesto_id, …]]
 function puestos_por_persona(PDO $db): array
 {

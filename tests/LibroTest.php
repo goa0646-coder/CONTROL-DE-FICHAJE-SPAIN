@@ -165,4 +165,35 @@ class LibroTest extends Base
         $this->assertCount(7, $celdas);
         $this->assertSame([$e], array_unique(array_map(fn($c) => $c[0]['email'], $celdas)));
     }
+
+    public function testSePuedeCorregirUnaCasillaAntesDeImportar(): void
+    {
+        $libro = $this->subir(['Festivos' => [['Fecha', 'Nombre'], ['24/07/2031', 'Fiesta'], ['no es fecha', 'Mala']]]);
+        $this->assertNotEmpty(preparar_libro($this->db, $libro)['secciones']['festivos']['filas'][1]['errores']);
+        $arreglado = cambiar_libro($libro, [[0, 2, 0, ' 25/07/2031 ']]);
+        $this->assertSame('25/07/2031', $arreglado['Festivos'][2][0]);
+        $this->assertSame([], preparar_libro($this->db, $arreglado)['secciones']['festivos']['filas'][1]['errores']);
+        $this->assertSame('no es fecha', $libro['Festivos'][2][0], 'el original no cambia');
+        foreach ([[[5, 0, 0, 'x']], [[0, 99, 0, 'x']], [[0, 0, 999, 'x']], [[0, 0, 0, str_repeat('x', 301)]], [['0', 0, 0, 'x']], [[0, 0, 0]]] as $malo) {
+            try {
+                cambiar_libro($libro, $malo);
+                $this->fail('debía rechazar ' . json_encode($malo));
+            } catch (DomainException $e) {
+                $this->assertNotSame('', $e->getMessage());
+            }
+        }
+    }
+
+    public function testElCalendarioAgrupaPorCargoYLeDaSuColor(): void
+    {
+        $s = uniqid();
+        $z = consulta($this->db, 'INSERT INTO puestos (nombre) VALUES (?)', ["Zeta $s"]) ? (int)$this->db->lastInsertId() : 0;
+        $a = consulta($this->db, 'INSERT INTO puestos (nombre) VALUES (?)', ["Alfa $s"]) ? (int)$this->db->lastInsertId() : 0;
+        [$u1, $u2, $u3, $u4] = [$this->usuario(), $this->usuario(), $this->usuario(), $this->usuario()];
+        $grupos = agrupar_por_cargo([$u1, $u2, $u3, $u4], [$z => "Zeta $s", $a => "Alfa $s"], [$u1['id'] => [$z], $u2['id'] => [$a], $u4['id'] => [$z, $a]]);
+        $this->assertSame([$a, $z, null], array_column($grupos, 0), 'por nombre de cargo; sin cargo al final');
+        $this->assertSame([[$u2['id'], $u4['id']], [$u1['id']], [$u3['id']]], array_map(fn($g) => array_column($g[2], 'id'), $grupos));
+        $this->assertSame(color_cargo($a), color_cargo($a));
+        $this->assertNotSame(color_cargo($a), color_cargo(null));
+    }
 }

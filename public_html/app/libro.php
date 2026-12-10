@@ -71,6 +71,22 @@ function si_no(string $v, bool $defecto): bool
     return in_array($v, ['si', 'sí', 'yes', 'x', '1', 'true', 'verdadero', 'activa', 'activo'], true);
 }
 
+// Cambios hechos a mano en las casillas del Excel antes de importar: [[hoja (posición), fila, columna, valor], …]. Devuelve el libro cambiado.
+function cambiar_libro(array $libro, array $cambios): array
+{
+    if (count($cambios) > 3000) throw new DomainException('Demasiados cambios de una vez (máximo 3000).');
+    $nombres = array_keys($libro);
+    foreach ($cambios as $c) {
+        if (!is_array($c) || count($c) !== 4 || !is_int($c[0]) || !is_int($c[1]) || !is_int($c[2]) || !is_string($c[3])) throw new DomainException('Cambio no válido.');
+        [$h, $f, $col, $v] = $c;
+        $n = $nombres[$h] ?? null;
+        if ($n === null || !isset($libro[$n][$f]) || $col < 0 || $col > 200 || mb_strlen($v) > 300) throw new DomainException('Cambio fuera del Excel.');
+        $libro[$n][$f] = array_pad($libro[$n][$f], $col + 1, '');
+        $libro[$n][$f][$col] = trim(preg_replace('/\s+/u', ' ', $v));
+    }
+    return $libro;
+}
+
 // Lee el libro y prepara cada sección. Nada se guarda. ['secciones' => [...], 'avisos' => [...]].
 function preparar_libro(PDO $db, array $libro): array
 {
