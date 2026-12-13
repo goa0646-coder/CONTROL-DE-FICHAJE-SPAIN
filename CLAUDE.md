@@ -16,26 +16,23 @@
 ## Forma de trabajar
 
 - Una tarea por sesión.
-- Usa `/ponytail` en cada tarea de código nueva.
 - Ejecuta `/security-review` antes de cada ZIP y corrige lo grave.
 - Al final de cada respuesta, indica en una línea qué skills usaste.
 - No revises lo ya hecho salvo que `/security-review` encuentre algo.
 - Usa `superpowers:verification-before-completion` antes de decir que algo funciona o de entregar un ZIP.
 - Usa `superpowers:systematic-debugging` ante cualquier fallo.
 - Usa `superpowers:brainstorming` solo para funciones nuevas grandes.
-- Si una tarea es sencilla, avisa de que se puede cambiar a Sonnet (`/model`) para gastar menos; el ahorro real se ve en `/usage`.
 - Modelo: al empezar cada sesión y si la tarea cambia, di en una frase cuál conviene: Sonnet si es sencilla; Opus si es difícil (dinero, seguridad, fallos raros o decisiones grandes). Yo no puedo cambiarlo: lo cambia el dueño con `/model`.
 - Ahorro de tokens: la ejecución mecánica larga (muchos archivos, cambios repetitivos, búsquedas amplias) va a un subagente `model: haiku` con instrucciones cerradas. Lo trivial (1-2 comandos) se hace directo: lanzar un agente cuesta más.
 
 ## Skills
-- Las skills (`ponytail`, `prompt-master`, `find-skills`) están dentro del repo (`.claude/skills/`). Usa `ponytail` en todo código nuevo. Si al empezar `ponytail` no aparece entre tus skills, avisa al dueño antes de seguir.
-- Al final de cada respuesta, indica qué skills usaste.
+- Las skills (`ponytail`, `prompt-master`, `find-skills`) están dentro del repo (`.claude/skills/`).
 
 ## Complementos y candados
-- En tu **primera respuesta** de cada sesión, carga la skill `ponytail` (nivel full) y aplícala a todo el trabajo, no solo al código. Sus otras funciones están disponibles: `/ponytail-review` antes de cada entrega, `/ponytail-audit` cuando el dueño pida revisar el proyecto entero y `/ponytail-debt` para ver atajos pendientes.
-- La sesión se compacta sola al llegar a ~300.000 tokens (`.claude/settings.json`).
+- En tu **primera respuesta** de cada sesión, carga la skill `ponytail` (nivel full) y aplícala a todo el trabajo, no solo al código. Si `ponytail` no aparece entre tus skills, avisa al dueño antes de seguir. Sus otras funciones están disponibles: `/ponytail-review` antes de cada entrega, `/ponytail-audit` cuando el dueño pida revisar el proyecto entero y `/ponytail-debt` para ver atajos pendientes.
+- La sesión se compacta sola al llegar a ~395.000 tokens (`.claude/settings.json`).
 - Dentro del repo (funcionan en la nube y en el PC): skills de superpowers (`brainstorming`, `writing-plans`, `systematic-debugging`, `test-driven-development`, `verification-before-completion`, `requesting-code-review`…; donde ponga `superpowers:X` usa la skill `X`), `frontend-design` para pantallas, y Context7 (`.mcp.json`): consúltalo antes de usar una función o librería que no conozcas bien.
-- Solo en el PC (complementos): security-guidance, php-lsp y hookify.
+- Complementos del PC: security-guidance, php-lsp y hookify (la revisión de seguridad automática también ha corrido en la nube).
 - Agentes en `.claude/agents/`: seguridad, diseño y comprobación final.
-- Antes de entregar, además de `/ponytail-review`: `/code-review` (busca fallos) y `/simplify` (limpia y reduce). Vienen con Claude Code; no hay que copiarlas.
+- **OBLIGATORIO, sin excepciones:** antes de CADA entrega correr `/code-review`, `/simplify` y `/ponytail-review` sobre los cambios de esa versión (vienen con Claude Code; no hay que copiarlas), arreglar lo que encuentren y recién entonces entregar. No vale «avisar que no se corrió»: si no se corrieron, no se entrega. Si el dueño pide algo urgente, correrlas igual (sobre el diff) y decirlo en el resumen.
 - `.claude/hooks/guardia.sh` bloquea editar contraseñas y migraciones ya publicadas, y revisa la sintaxis de cada `.php`. Si bloquea algo, no lo esquives: avisa al dueño.
