@@ -79,7 +79,7 @@ const COLUMNAS = [
     'responsable de primer nivel' => 'responsable', 'responsable' => 'responsable', 'manager' => 'responsable',
     'centro' => 'centro', 'centro de trabajo' => 'centro', 'cargo' => 'puesto', 'puesto' => 'puesto', 'categoria' => 'puesto',
     'departamento' => 'departamento', 'horario' => 'horario', 'turno' => 'horario', 'rol' => 'rol', 'perfil' => 'rol',
-    'usuario suspendido' => 'suspendido', 'suspendido' => 'suspendido', 'activo' => 'activo', 'baja' => 'suspendido',
+    'fichaje automatico' => 'fichaje_auto', 'ficha automaticamente' => 'fichaje_auto', 'usuario suspendido' => 'suspendido', 'suspendido' => 'suspendido', 'activo' => 'activo', 'baja' => 'suspendido',
     'telefono' => 'telefono', 'movil' => 'telefono', 'telefono movil' => 'telefono', 'telefono de contacto' => 'telefono',
     'numero seguridad social' => 'nss', 'numero de seguridad social' => 'nss', 'n seguridad social' => 'nss', 'nss' => 'nss', 'naf' => 'nss', 'seguridad social' => 'nss',
     'fecha de alta' => 'alta', 'fecha alta' => 'alta', 'alta' => 'alta', 'antiguedad' => 'alta', 'fecha de antiguedad' => 'alta', 'fecha de incorporacion' => 'alta',
@@ -186,6 +186,7 @@ function preparar_importacion(PDO $db, array $filas): array
         $h = $vacio($d['horario'] ?? '') ? null : trim($d['horario']);
         $f['horario_id'] = $h !== null ? ($hors[normalizar($h)] ?? null) : null;
         if ($h !== null && !$f['horario_id']) $plan['horarios_desconocidos'][normalizar($h)] = $h;
+        $f['fichaje_auto'] = $vacio($d['fichaje_auto'] ?? '') ? null : (int)in_array(normalizar($d['fichaje_auto']), ['si', 'yes', 'true', '1', 'x'], true);
         $f['responsable'] = $vacio($d['responsable'] ?? '') ? null : trim($d['responsable']);
         $f['estado'] = $err ? 'error' : (isset($existentes[$email]) ? 'actualizar' : 'nuevo');
         $f['errores'] = $err;
@@ -224,6 +225,7 @@ function aplicar_importacion(PDO $db, array $plan, bool $actualizar): array
                 'centro_id' => $f['centro'] ? $ids['centros'][normalizar($f['centro'])] : null,
                 'departamento_id' => $f['departamento'] ? $ids['departamentos'][normalizar($f['departamento'])] : null,
                 'horario_id' => $f['horario_id'], 'activo' => (int)$f['activo']];
+            if ($f['fichaje_auto'] !== null) $c['fichaje_auto'] = $f['fichaje_auto']; // vacío = no tocar
             if ($f['dni'] !== '') $c['dni'] = $f['dni'];
             if ($f['num_empleado']) $c['num_empleado'] = $f['num_empleado'];
             foreach (['telefono' => 'telefono', 'nss' => 'nss', 'nacimiento' => 'fecha_nacimiento'] as $k => $col) if (!empty($f[$k])) $c[$col] = $f[$k];
@@ -236,6 +238,7 @@ function aplicar_importacion(PDO $db, array $plan, bool $actualizar): array
                     continue;
                 }
                 // Nunca se quita el rol de admin ni se da de baja a un admin desde una importación.
+                foreach (['centro_id', 'departamento_id', 'horario_id'] as $k) if ($c[$k] === null) unset($c[$k]); // casilla vacía = no tocar
                 if ($antes['rol'] !== 'admin') $c['rol'] = $f['rol'];
                 if ($antes['rol'] === 'admin') $c['activo'] = 1;
                 if (!$c['activo'] && $antes['activo']) $c['baja_utc'] = ahora();

@@ -117,4 +117,15 @@ class ImportarTest extends Base
         $a = usuario($this->db, $admin['id']);
         $this->assertSame(['admin', 1, 'Admin'], [$a['rol'], (int)$a['activo'], $a['nombre']]);
     }
+
+    public function testLaColumnaFichajeAutomaticoSeAplicaYVacioNoLoToca(): void
+    {
+        $f = ['email' => 'auto@prueba.es', 'nombre' => 'Auto', 'apellidos' => 'Prueba', 'Fichaje automático' => 'Sí'];
+        $ruta = $this->xlsx([['Nombre', 'Apellidos', 'Email', 'Fichaje automático'], ['Auto', 'Prueba', 'auto@prueba.es', 'Sí'], ['Otra', 'Prueba', 'otra@prueba.es', '']]);
+        [$filas] = filas_importables(leer_hoja($ruta, 'xlsx'));
+        unlink($ruta);
+        aplicar_importacion($this->db, preparar_importacion($this->db, $filas), true);
+        $v = fn($e) => (int)consulta($this->db, 'SELECT fichaje_auto FROM usuarios WHERE email = ?', [$e])->fetchColumn();
+        $this->assertSame([1, 0], [$v('auto@prueba.es'), $v('otra@prueba.es')]);
+    }
 }
