@@ -48,4 +48,15 @@ class HorarioPartidoTest extends Base
         $this->db->exec(substr($sql, strpos($sql, 'UPDATE horarios')));
         $this->assertSame([1, '12:15:00', '15:45:00'], [(int)$this->db->query("SELECT activo FROM horarios WHERE id = $id")->fetchColumn(), ...$this->db->query("SELECT corte_desde, corte_hasta FROM horario_dias WHERE horario_id = $id AND dia = 7")->fetch(PDO::FETCH_NUM)]);
     }
+
+    public function testMigracionPasaENaEnfermeriaManana(): void
+    {
+        $u = $this->usuario();
+        $this->db->exec("INSERT INTO horarios (nombre, flexible, margen_min, activo, abreviatura) VALUES ('HORARIO ENFERMERIA', 0, 10, 1, 'EN'), ('ENFERMERIA MAÑANA', 0, 10, 1, 'E')");
+        $en = (int)$this->db->query("SELECT id FROM horarios WHERE abreviatura = 'EN'")->fetchColumn();
+        $e = (int)$this->db->query("SELECT id FROM horarios WHERE abreviatura = 'E'")->fetchColumn();
+        $this->db->exec("INSERT INTO planificacion (usuario_id, fecha, horario_id) VALUES ({$u['id']}, '2099-01-05', $en)");
+        $this->db->exec(file_get_contents(__DIR__ . '/../public_html/app/migraciones/040_enfermeria_sin_en.sql'));
+        $this->assertSame([$e, 0], [(int)$this->db->query("SELECT horario_id FROM planificacion WHERE usuario_id = {$u['id']}")->fetchColumn(), (int)$this->db->query("SELECT activo FROM horarios WHERE id = $en")->fetchColumn()]);
+    }
 }
