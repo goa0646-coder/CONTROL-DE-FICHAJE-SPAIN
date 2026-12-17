@@ -67,7 +67,7 @@ function guardar_turnos(PDO $db, array $filas): array
 function celda_turno(array $c, array $hors, bool $detalle): array
 {
     if ($c['ausencia']) {
-        $ini = implode('', array_map(fn($w) => mb_strtoupper(mb_substr($w, 0, 1)), array_filter(explode(' ', $c['ausencia']['tipo']), fn($w) => mb_strlen($w) > 3 || $w === 'IT')));
+        $ini = ($c['ausencia']['abrev'] ?? '') ?: implode('', array_map(fn($w) => mb_strtoupper(mb_substr($w, 0, 1)), array_filter(explode(' ', $c['ausencia']['tipo']), fn($w) => mb_strlen($w) > 3 || $w === 'IT')));
         // Con el turno que tenía debajo: «M·V», y al pasar o pulsar «AUXILIAR MAÑANA (Vacaciones)».
         $h = !empty($c['horario_id']) ? ($hors[$c['horario_id']] ?? null) : null;
         $base = $h ? ($h['abreviatura'] !== '' ? $h['abreviatura'] : '') : '';

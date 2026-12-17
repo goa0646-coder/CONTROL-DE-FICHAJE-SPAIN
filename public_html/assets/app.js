@@ -232,7 +232,7 @@ for (const dlg of document.querySelectorAll('dialog.elegir-turno')) {
     const lista = l => l.map(t => boton(t.id, esc(t.letra || '·'), esc(t.color || ''), esc(t.nombre), esc(t.horas || ''))).join('');
     ops.innerHTML = boton('L', 'D', '#9ca3af', 'Descanso', '') + boton('', '↺', '#9ca3af', 'Su horario habitual', '')
       + (suyos.length ? '<p class="grupo-op">Su departamento</p>' + lista(suyos) : '') + (otros.length ? `<p class="grupo-op">${suyos.length ? 'Otros turnos' : 'Turnos'}</p>` + lista(otros) : '')
-      + (ausencias.length ? '<p class="grupo-op">Ausencias y festivos (administración)</p>' + ausencias.map(t => boton('A' + t.id, esc((t.nombre.match(/[A-ZÁÉÍÓÚ]/g) || ['A']).slice(0, 2).join('')), esc(t.color || ''), esc(t.nombre), '')).join('') + boton('F', 'F', '#6b7280', 'Festivo (para su centro)', '') : '')
+      + (ausencias.length ? '<p class="grupo-op">Ausencias y festivos (administración)</p>' + ausencias.map(t => boton('A' + t.id, esc(t.abreviatura || (t.nombre.match(/[A-ZÁÉÍÓÚ]/g) || ['A']).slice(0, 2).join('')), esc(t.color || ''), esc(t.nombre), '')).join('') + boton('F', 'F', '#6b7280', 'Festivo (para su centro)', '') : '')
       + (turnos.length ? '' : '<p class="nota">No hay turnos creados. Ve a Horarios → «Cargar los turnos de la residencia».</p>');
     estado.textContent = '';
     dlg.showModal();

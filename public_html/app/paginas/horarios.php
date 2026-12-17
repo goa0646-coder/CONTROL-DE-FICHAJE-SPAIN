@@ -88,10 +88,13 @@ if (es_post()) {
             $nombre = trim($_POST['nombre'] ?? '') ?: throw new DomainException('Pon un nombre.');
             $dias = ($_POST['dias_anuales'] ?? '') === '' ? null : max(0, (float)str_replace(',', '.', $_POST['dias_anuales']));
             $color = preg_match('/^#[0-9a-f]{6}$/i', $_POST['color'] ?? '') ? $_POST['color'] : '#2563eb';
+            $letra = mb_substr(mb_strtoupper(trim($_POST['abreviatura'] ?? '')), 0, 3);
+            if ($letra !== '' && !preg_match('/^[A-Z0-9]{1,3}$/', $letra)) throw new DomainException('La letra son 1 a 3 letras o números, sin espacios.');
+            letra_ausencia_libre(db(), $letra, (int)($_POST['id'] ?? 0));
             $d = [$nombre, isset($_POST['por_horas']) ? 1 : 0, isset($_POST['retribuida']) ? 1 : 0, $dias, isset($_POST['justificante']) ? 1 : 0, $color,
-                isset($_POST['activo']) || empty($_POST['id']) ? 1 : 0, ($_POST['computo'] ?? '') === 'naturales' ? 'naturales' : 'laborables'];
-            if ($id = (int)($_POST['id'] ?? 0)) consulta(db(), 'UPDATE tipos_ausencia SET nombre=?, por_horas=?, retribuida=?, dias_anuales=?, justificante=?, color=?, activo=?, computo=? WHERE id=?', [...$d, $id]);
-            else consulta(db(), 'INSERT INTO tipos_ausencia (nombre, por_horas, retribuida, dias_anuales, justificante, color, activo, computo) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', $d);
+                isset($_POST['activo']) || empty($_POST['id']) ? 1 : 0, ($_POST['computo'] ?? '') === 'naturales' ? 'naturales' : 'laborables', $letra];
+            if ($id = (int)($_POST['id'] ?? 0)) consulta(db(), 'UPDATE tipos_ausencia SET nombre=?, por_horas=?, retribuida=?, dias_anuales=?, justificante=?, color=?, activo=?, computo=?, abreviatura=? WHERE id=?', [...$d, $id]);
+            else consulta(db(), 'INSERT INTO tipos_ausencia (nombre, por_horas, retribuida, dias_anuales, justificante, color, activo, computo, abreviatura) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', $d);
             auditar(db(), (int)$yo['id'], 'tipo_ausencia_guardado', $nombre);
         }
         aviso('Guardado.');
@@ -230,10 +233,11 @@ foreach ($lista as $x) $existentes[normalizar($x['nombre'])] = $x; ?>
   <button name="que" value="permisos_et" class="secundario">Añadir los permisos del Estatuto (matrimonio, hospitalización, fallecimiento, mudanza…)</button>
 </form>
 <p class="nota">Días al año vacío = sin límite. Los días se cuentan laborables según el horario de cada persona.</p>
-<?php foreach ([...array_values($tipos), ['id' => '', 'nombre' => '', 'por_horas' => 0, 'retribuida' => 1, 'dias_anuales' => null, 'justificante' => 0, 'color' => '#2563eb', 'activo' => 1]] as $t): ?>
+<?php foreach ([...array_values($tipos), ['id' => '', 'nombre' => '', 'por_horas' => 0, 'retribuida' => 1, 'dias_anuales' => null, 'justificante' => 0, 'color' => '#2563eb', 'activo' => 1, 'abreviatura' => '']] as $t): ?>
 <form method="post" class="filtros tarjeta">
   <?= csrf_campo() ?><input type="hidden" name="id" value="<?= e($t['id']) ?>">
   <label><input name="nombre" value="<?= e($t['nombre']) ?>" placeholder="Nuevo tipo" required></label>
+  <label>Letra <input name="abreviatura" value="<?= e($t['abreviatura'] ?? '') ?>" maxlength="3" size="3" placeholder="V, LD…"></label>
   <label>Días/año <input name="dias_anuales" value="<?= e($t['dias_anuales'] === null ? '' : (float)$t['dias_anuales']) ?>" size="4"></label>
   <label><input type="color" name="color" value="<?= e($t['color']) ?>"></label>
   <label><input type="checkbox" name="por_horas" <?= $t['por_horas'] ? 'checked' : '' ?>> Por horas</label>

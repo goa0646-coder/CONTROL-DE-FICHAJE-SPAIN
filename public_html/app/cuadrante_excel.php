@@ -112,7 +112,7 @@ function indice_personas(array $personas): array
 
 // Qué significa una casilla para una persona: ['turno', nombre] | ['libre'] | ['ausencia', nombre del tipo] | ['nada'] | ['?', motivo].
 // $turnos: [['nombre', 'letra', 'departamento' (normalizado)]]; $tipos: [nombres].
-function valor_cuadrante(string $v, ?string $dep, array $turnos, array $tipos): array
+function valor_cuadrante(string $v, ?string $dep, array $turnos, array $tipos, array $abrevs = []): array
 {
     $n = normalizar($v);
     if ($n === '') return ['nada'];
@@ -129,6 +129,7 @@ function valor_cuadrante(string $v, ?string $dep, array $turnos, array $tipos): 
         return ['?', "«{$v}» puede ser " . implode(' o ', array_unique(array_column($letra, 'nombre'))) . ': pon el nombre del turno o el departamento de la persona'];
     }
     foreach ($tipos as $t) if (normalizar($t) === $n) return ['ausencia', $t];
+    if (isset($abrevs[$n])) return ['ausencia', $abrevs[$n]]; // la letra del tipo (V, LD, IT, CF…)
     if ($palabra = CODIGOS_AUSENCIA[$n] ?? null) {
         foreach ($tipos as $t) if (str_contains(normalizar($t), $palabra)) return ['ausencia', $t];
         if (isset(TIPOS_POR_CODIGO[$palabra])) return ['ausencia', TIPOS_POR_CODIGO[$palabra][0], 'crear']; // se crea al importar
@@ -138,7 +139,7 @@ function valor_cuadrante(string $v, ?string $dep, array $turnos, array $tipos): 
 
 // Interpreta todas las casillas con las listas dadas. Devuelve el resumen, las asignaciones [email => [fecha => [tipo, valor]]],
 // la vista previa [mes => [persona => [fecha => [texto, color, título, ¿error?]]]] y los problemas casilla a casilla.
-function interpretar_cuadrante(array $celdas, array $personas, array $turnos, array $tipos): array
+function interpretar_cuadrante(array $celdas, array $personas, array $turnos, array $tipos, array $abrevs = []): array
 {
     $ind = indice_personas($personas);
     $colores = array_column($turnos, 'color', 'nombre');
@@ -154,7 +155,7 @@ function interpretar_cuadrante(array $celdas, array $personas, array $turnos, ar
             if ($r['sin_persona'][$k] === 1) $r['problemas'][] = [$hoja, $fila, $k, '', '', 'No encuentro a esta persona (ni por email, DNI ni nombre): su fila no se importa'];
             continue;
         }
-        $x = valor_cuadrante($v, $p['departamento'] ?? null, $turnos, $tipos);
+        $x = valor_cuadrante($v, $p['departamento'] ?? null, $turnos, $tipos, $abrevs);
         if ($x[0] === 'nada') continue;
         if ($x[0] === '?') {
             $r['dudas'][$x[1]] = ($r['dudas'][$x[1]] ?? 0) + 1;
@@ -197,7 +198,9 @@ function listas_cuadrante(PDO $db, array $plan = []): array
     // Igual con las personas: las del libro mandan (su departamento puede cambiar).
     $personas = array_values(array_column($personas, null, 'email'));
     $tipos = array_column(tipos_ausencia($db), 'nombre');
-    return [$personas, $turnos, $tipos];
+    $abrevs = [];
+    foreach (tipos_ausencia($db) as $t) if ($t['abreviatura'] !== '') $abrevs[normalizar($t['abreviatura'])] = $t['nombre'];
+    return [$personas, $turnos, $tipos, $abrevs];
 }
 
 // Escribe el cuadrante: turnos y descansos en la planificación; las ausencias, agrupadas en días seguidos, como aprobadas.
@@ -260,8 +263,8 @@ function hojas_cuadrante(PDO $db, int $anio): array
         foreach (CODIGOS_AUSENCIA as $c => $palabra) if (strlen($c) <= 2 && $c !== 'b' && str_contains(normalizar($tipo), $palabra)) return strtoupper($c);
         return $tipo;
     };
-    foreach (consulta($db, "SELECT a.usuario_id, a.desde, a.hasta, t.nombre FROM ausencias a JOIN tipos_ausencia t ON t.id = a.tipo_id WHERE a.estado = 'aprobada' AND a.hasta >= ? AND a.desde <= ?", ["$anio-01-01", "$anio-12-31"]) as $a)
-        foreach (rango_fechas(max($a['desde'], "$anio-01-01"), min($a['hasta'], "$anio-12-31")) as $f) $plan[$a['usuario_id']][$f] = $codigo($a['nombre']);
+    foreach (consulta($db, "SELECT a.usuario_id, a.desde, a.hasta, t.nombre, t.abreviatura FROM ausencias a JOIN tipos_ausencia t ON t.id = a.tipo_id WHERE a.estado = 'aprobada' AND a.hasta >= ? AND a.desde <= ?", ["$anio-01-01", "$anio-12-31"]) as $a)
+        foreach (rango_fechas(max($a['desde'], "$anio-01-01"), min($a['hasta'], "$anio-12-31")) as $f) $plan[$a['usuario_id']][$f] = $a['abreviatura'] ?: $codigo($a['nombre']);
     $out = [];
     for ($m = 1; $m <= 12; $m++) {
         $n = (int)date('t', strtotime("$anio-$m-01"));

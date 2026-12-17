@@ -126,7 +126,7 @@ cabecera('Calendario', $yo);
 <?php if ($editar):
     $turnos = array_values(array_map(fn($h) => ['id' => (int)$h['id'], 'letra' => $h['abreviatura'], 'color' => $h['color'], 'nombre' => $h['nombre'], 'dep' => $h['departamento_id'] ? (int)$h['departamento_id'] : null,
         'horas' => ($d1 = $h['dias'] ? reset($h['dias']) : null) && $d1['entrada'] && !$h['flexible'] ? substr($d1['entrada'], 0, 5) . '–' . substr($d1['salida'], 0, 5) : ''], array_filter($hors, fn($h) => $h['activo']))); ?>
-<dialog class="elegir-turno" data-turnos="<?= e(json_encode($turnos, JSON_UNESCAPED_UNICODE)) ?>" data-ausencias="<?= e(json_encode($yo['rol'] === 'admin' ? array_values(array_map(fn($t) => ['id' => (int)$t['id'], 'nombre' => $t['nombre'], 'color' => $t['color']], array_filter(tipos_ausencia(db()), fn($t) => !$t['por_horas']))) : [], JSON_UNESCAPED_UNICODE)) ?>" data-csrf="<?= e($_SESSION['csrf']) ?>">
+<dialog class="elegir-turno" data-turnos="<?= e(json_encode($turnos, JSON_UNESCAPED_UNICODE)) ?>" data-ausencias="<?= e(json_encode($yo['rol'] === 'admin' ? array_values(array_map(fn($t) => ['id' => (int)$t['id'], 'nombre' => $t['nombre'], 'color' => $t['color'], 'abreviatura' => $t['abreviatura']], array_filter(tipos_ausencia(db()), fn($t) => !$t['por_horas']))) : [], JSON_UNESCAPED_UNICODE)) ?>" data-csrf="<?= e($_SESSION['csrf']) ?>">
   <form method="dialog">
     <h3 data-titulo></h3>
     <p class="nota" data-actual></p>

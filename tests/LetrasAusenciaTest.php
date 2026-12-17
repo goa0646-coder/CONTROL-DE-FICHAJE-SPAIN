@@ -1,0 +1,50 @@
+<?php
+
+class LetrasAusenciaTest extends Base
+{
+    private function tipo(string $nombre, string $letra = ''): int
+    {
+        $this->db->prepare('INSERT INTO tipos_ausencia (nombre, abreviatura) VALUES (?, ?)')->execute([$nombre . uniqid(), $letra]);
+        return (int)$this->db->lastInsertId();
+    }
+
+    public function testLaMigracionPoneLetrasPropias(): void
+    {
+        $v = (int)$this->db->query("SELECT COUNT(*) FROM tipos_ausencia WHERE nombre = 'Vacaciones' AND abreviatura <> 'V'")->fetchColumn();
+        $this->assertSame(0, $v, 'Vacaciones = V');
+        $letras = array_filter($this->db->query("SELECT abreviatura FROM tipos_ausencia WHERE abreviatura <> ''")->fetchAll(PDO::FETCH_COLUMN));
+        $this->assertSame(count($letras), count(array_unique($letras)), 'ninguna letra repetida');
+    }
+
+    public function testLetraRepetidaOReservadaSeRechaza(): void
+    {
+        $a = $this->tipo('Uno', 'ZQ');
+        $b = $this->tipo('Dos');
+        $this->db->prepare("INSERT INTO horarios (nombre, flexible, margen_min, abreviatura) VALUES ('TURNOZ', 0, 10, 'ZT')")->execute();
+        letra_ausencia_libre($this->db, 'ZQ', $a); // la suya: vale
+        letra_ausencia_libre($this->db, '', $b);
+        foreach ([['zq', $b, 'ya es de'], ['ZT', $b, 'del turno'], ['F', $b, 'reservada'], ['d', $b, 'reservada']] as [$l, $id, $msg]) {
+            try {
+                letra_ausencia_libre($this->db, $l, $id);
+                $this->fail("debía rechazar $l");
+            } catch (DomainException $e) {
+                $this->assertStringContainsString($msg, $e->getMessage());
+            }
+        }
+    }
+
+    public function testElCalendarioYElExcelUsanLaLetra(): void
+    {
+        $admin = $this->usuario(['rol' => 'admin']);
+        $t = $this->tipo('Baja rara', 'BQ');
+        $u = $this->usuario();
+        consulta($this->db, "INSERT INTO ausencias (usuario_id, tipo_id, desde, hasta, estado, pedida_utc, pedida_por) VALUES (?, ?, '2099-03-10', '2099-03-10', 'aprobada', ?, ?)", [$u['id'], $t, ahora(), $admin['id']]);
+        $c = calendario_teorico($this->db, $u, '2099-03-10', '2099-03-10')['2099-03-10'];
+        $this->assertSame('BQ', celda_turno($c, horarios($this->db), true)[0]);
+        [$personas, $turnos, $tipos, $abrevs] = listas_cuadrante($this->db);
+        $x = valor_cuadrante('bq', null, $turnos, $tipos, $abrevs);
+        $this->assertSame('ausencia', $x[0]);
+        $this->assertStringStartsWith('Baja rara', $x[1]);
+        $this->assertSame('?', valor_cuadrante('bq', null, $turnos, $tipos)[0], 'sin la lista de letras no la conoce');
+    }
+}

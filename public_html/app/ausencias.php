@@ -8,17 +8,27 @@ function tipos_ausencia(PDO $db, bool $solo_activos = true): array
     return $db->query('SELECT id AS clave, tipos_ausencia.* FROM tipos_ausencia' . ($solo_activos ? ' WHERE activo = 1' : '') . ' ORDER BY nombre')->fetchAll(PDO::FETCH_UNIQUE);
 }
 
+// La letra de un tipo de ausencia no puede repetirse con la de otro tipo ni con la de un turno activo (se confundirían en el calendario y en el Excel).
+function letra_ausencia_libre(PDO $db, string $letra, int $id_tipo): void
+{
+    if ($letra === '') return;
+    $n = normalizar($letra);
+    foreach ($db->query('SELECT id, nombre, abreviatura FROM tipos_ausencia') as $t) if ($t['abreviatura'] !== '' && (int)$t['id'] !== $id_tipo && normalizar($t['abreviatura']) === $n) throw new DomainException("La letra «{$letra}» ya es de «{$t['nombre']}».");
+    foreach ($db->query('SELECT nombre, abreviatura FROM horarios WHERE activo = 1') as $h) if ($h['abreviatura'] !== '' && normalizar($h['abreviatura']) === $n) throw new DomainException("La letra «{$letra}» ya es del turno «{$h['nombre']}».");
+    if ($n === 'f' || $n === 'd') throw new DomainException("La letra «{$letra}» está reservada (F = festivo, D = descanso).");
+}
+
 // Ausencias aprobadas por día: ['tipo', 'color', 'retribuida', 'minutos' (null = día completo)].
 function ausencias_por_dia(PDO $db, int $uid, string $desde, string $hasta): array
 {
     $out = [];
-    $s = memo("aus|$uid|$desde|$hasta", fn() => consulta($db, "SELECT a.*, t.nombre, t.color, t.retribuida FROM ausencias a JOIN tipos_ausencia t ON t.id = a.tipo_id
+    $s = memo("aus|$uid|$desde|$hasta", fn() => consulta($db, "SELECT a.*, t.nombre, t.color, t.retribuida, t.abreviatura AS abrev FROM ausencias a JOIN tipos_ausencia t ON t.id = a.tipo_id
         WHERE a.usuario_id = ? AND a.estado = 'aprobada' AND a.desde <= ? AND a.hasta >= ?", [$uid, $hasta, $desde])->fetchAll());
     foreach ($s as $a) {
         $min = $a['hora_desde'] ? intdiv(strtotime("2000-01-01 {$a['hora_hasta']}") - strtotime("2000-01-01 {$a['hora_desde']}"), 60) : null;
         foreach (rango_fechas(max($desde, $a['desde']), min($hasta, $a['hasta'])) as $f) {
             $prev = $out[$f]['minutos'] ?? 0;
-            $out[$f] = ['id' => $a['id'], 'tipo' => $a['nombre'], 'color' => $a['color'], 'retribuida' => (bool)$a['retribuida'],
+            $out[$f] = ['id' => $a['id'], 'tipo' => $a['nombre'], 'abrev' => $a['abrev'], 'color' => $a['color'], 'retribuida' => (bool)$a['retribuida'],
                 'minutos' => ($min === null || $prev === null) ? null : $prev + $min];
         }
     }
