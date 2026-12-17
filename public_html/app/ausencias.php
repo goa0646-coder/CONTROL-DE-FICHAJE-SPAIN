@@ -116,6 +116,32 @@ function marcar_ausencia(PDO $db, array $yo, array $u, int $tipo, string $desde,
     return $id;
 }
 
+// Lo mismo para varias personas a la vez: quien ya tenga una ausencia en esas fechas se salta y se explica.
+function marcar_ausencias(PDO $db, array $yo, array $gente, int $tipo, string $desde, string $hasta, string $motivo = ''): array
+{
+    if (!$gente) throw new DomainException('Elige al menos una persona.');
+    $hechas = $saltadas = [];
+    foreach ($gente as $u) {
+        try {
+            marcar_ausencia($db, $yo, $u, $tipo, $desde, $hasta, $motivo);
+            $hechas[] = nombre($u);
+        } catch (DomainException $e) {
+            if (count($gente) === 1) throw $e;
+            $saltadas[] = $e->getMessage();
+        }
+    }
+    return [$hechas, $saltadas];
+}
+
+// Administración anula una ausencia (no se borra: queda «cancelada» y trazada).
+function anular_ausencia(PDO $db, array $yo, int $id): void
+{
+    $a = ausencia($db, $id);
+    if (!$a || !in_array($a['estado'], ['pendiente', 'aprobada'], true)) throw new DomainException('Esa ausencia ya no se puede anular.');
+    consulta($db, "UPDATE ausencias SET estado = 'cancelada' WHERE id = ?", [$id]);
+    auditar($db, (int)$yo['id'], 'ausencia_anulada', "ausencia=$id usuario={$a['usuario_id']}");
+}
+
 function ausencia(PDO $db, int $id): ?array
 {
     return consulta($db, 'SELECT a.*, t.nombre AS tipo, t.color, t.por_horas, t.justificante AS pide_justificante, u.nombre, u.apellidos, u.responsable_id, u.departamento_id

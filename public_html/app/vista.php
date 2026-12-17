@@ -22,6 +22,7 @@ const ICONOS = [
     'usuarios' => '<circle cx="10" cy="8" r="4"/><path d="M3 21c.9-4 3.8-6 7-6 1.5 0 2.9.4 4 1.2M18 15v6M15 18h6"/>',
     'horarios' => '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>',
     'importar' => '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 15v4a1.5 1.5 0 001.5 1.5h13A1.5 1.5 0 0020 19v-4"/>',
+    'bajas' => '<rect x="3.5" y="4.5" width="17" height="16" rx="3"/><path d="M3.5 9.5h17M8 2.5v4M16 2.5v4"/>',
     'quioscos' => '<rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M11 18h2"/>',
     'protocolo' => '<path d="M9 3h6l1 2h3v16H5V5h3l1-2z"/><path d="M9 12l2 2 4-4"/>',
     'auditoria' => '<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6l8-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
@@ -97,7 +98,7 @@ function menu_de(array $u): array
     if ($r === 'admin') $e['estudio'] = 'Estudio de plantilla';
     if ($r === 'admin' && ia_permitida($u)) $e['preguntar'] = 'Asistente';
     if ($e) $g['Equipo'] = $e;
-    if ($r === 'admin') $a = ['admin' => 'Empresa', 'importar' => 'Importar desde Excel', 'usuarios' => 'Usuarios', 'horarios' => 'Horarios', 'quioscos' => 'Quioscos'];
+    if ($r === 'admin') $a = ['admin' => 'Empresa', 'importar' => 'Importar desde Excel', 'bajas' => 'Bajas y vacaciones', 'usuarios' => 'Usuarios', 'horarios' => 'Horarios', 'quioscos' => 'Quioscos'];
     if (in_array($r, ['admin', 'inspeccion'], true)) $a['auditoria'] = 'Auditoría';
     if ($r === 'admin') $a['diagnostico'] = 'Diagnóstico';
     if ($r === 'admin') $a['protocolo'] = 'Protocolo Inspección';

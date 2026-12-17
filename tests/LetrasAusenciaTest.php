@@ -84,4 +84,23 @@ class LetrasAusenciaTest extends Base
         $this->db->exec(file_get_contents(__DIR__ . '/../public_html/app/migraciones/041_baja_maternidad.sql'));
         $this->assertSame('BM', $this->db->query("SELECT abreviatura FROM tipos_ausencia WHERE nombre = 'Baja por maternidad'")->fetchColumn());
     }
+
+    public function testBajasEntreFechasSeVenEnElCalendarioYSeAnulan(): void
+    {
+        $yo = $this->usuario(['rol' => 'admin']);
+        $a = $this->usuario();
+        $b = $this->usuario();
+        $it = (int)$this->db->query("SELECT id FROM tipos_ausencia WHERE abreviatura = 'IT'")->fetchColumn();
+        [$hechas, $saltadas] = marcar_ausencias($this->db, $yo, [$a, $b], $it, '2027-01-01', '2027-01-18');
+        $this->assertCount(2, $hechas);
+        [$hechas, $saltadas] = marcar_ausencias($this->db, $yo, [$a, $b], $it, '2027-01-10', '2027-01-20');
+        $this->assertCount(0, $hechas);
+        $this->assertCount(2, $saltadas, 'quien ya tiene ausencia se salta');
+        $dias = ausencias_por_dia($this->db, (int)$a['id'], '2027-01-01', '2027-01-31');
+        $this->assertCount(18, $dias);
+        $this->assertSame('IT', $dias['2027-01-05']['abrev']);
+        $id = (int)$this->db->query("SELECT id FROM ausencias WHERE usuario_id = {$a['id']}")->fetchColumn();
+        anular_ausencia($this->db, $yo, $id);
+        $this->assertSame('cancelada', $this->db->query("SELECT estado FROM ausencias WHERE id = $id")->fetchColumn());
+    }
 }
