@@ -241,7 +241,7 @@ function aplicar_cuadrante(PDO $db, array $yo, array $r): array
             $cerrar();
             $hid = $x[0] === 'turno' ? ($hors[$x[1]] ?? null) : null;
             if ($x[0] === 'turno' && !$hid) continue;
-            consulta($db, 'REPLACE INTO planificacion (usuario_id, fecha, horario_id) VALUES (?, ?, ?)', [$u['id'], $f, $hid]);
+            consulta($db, 'REPLACE INTO planificacion (usuario_id, fecha, horario_id, festivo) VALUES (?, ?, ?, ?)', [$u['id'], $f, $hid, (int)($x[0] === 'libre' && ($x[1] ?? '') === 'festivo')]);
             $dias++;
         }
         $cerrar();

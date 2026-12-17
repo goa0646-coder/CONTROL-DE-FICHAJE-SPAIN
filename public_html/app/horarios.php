@@ -56,7 +56,7 @@ function calendario_teorico(PDO $db, array $u, string $desde, string $hasta): ar
 function calendario_teorico_calcular(PDO $db, array $u, string $desde, string $hasta): array
 {
     $h = horarios($db);
-    $plan = consulta($db, 'SELECT fecha, horario_id, extra, fuerza_mayor, puesto_id FROM planificacion WHERE usuario_id = ? AND fecha BETWEEN ? AND ?', [$u['id'], $desde, $hasta])->fetchAll(PDO::FETCH_UNIQUE);
+    $plan = consulta($db, 'SELECT fecha, horario_id, extra, fuerza_mayor, puesto_id, festivo FROM planificacion WHERE usuario_id = ? AND fecha BETWEEN ? AND ?', [$u['id'], $desde, $hasta])->fetchAll(PDO::FETCH_UNIQUE);
     $fest = memo("fest|{$u['centro_id']}|$desde|$hasta", fn() => consulta($db, 'SELECT fecha, nombre FROM festivos WHERE (centro_id IS NULL OR centro_id = ?) AND fecha BETWEEN ? AND ?', [$u['centro_id'], $desde, $hasta])->fetchAll(PDO::FETCH_KEY_PAIR));
     $aus = ausencias_por_dia($db, (int)$u['id'], $desde, $hasta);
     $alta = local($u['alta_utc'], 'Y-m-d');
@@ -79,7 +79,7 @@ function calendario_teorico_calcular(PDO $db, array $u, string $desde, string $h
             'entrada' => $dia['entrada'] ?? null, 'salida' => $dia['salida'] ?? null,
             'corte_desde' => $dia['corte_desde'] ?? null, 'corte_hasta' => $dia['corte_hasta'] ?? null,
             'flexible' => $hid ? (bool)$h[$hid]['flexible'] : true, 'margen' => $hid ? (int)$h[$hid]['margen_min'] : 0,
-            'festivo' => $fest[$f] ?? null, 'ausencia' => $a,
+            'festivo' => $fest[$f] ?? ($p && $p['festivo'] && !$hid ? 'Festivo' : null), 'ausencia' => $a,
             // Un descanso planificado nunca es laborable; sin horario ni planificación, de lunes a viernes sí.
             'laborable' => $dia !== null || (!$p && !$hid && !$u['horario_id'] && !isset($fest[$f]) && date('N', strtotime($f)) < 6),
         ];

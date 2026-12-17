@@ -47,4 +47,20 @@ class LetrasAusenciaTest extends Base
         $this->assertStringStartsWith('Baja rara', $x[1]);
         $this->assertSame('?', valor_cuadrante('bq', null, $turnos, $tipos)[0], 'sin la lista de letras no la conoce');
     }
+
+    public function testUnaFEsFestivoDeEsaPersonaAunqueElDiaNoLoSea(): void
+    {
+        $admin = $this->usuario(['rol' => 'admin']);
+        $u = $this->usuario();
+        aplicar_cuadrante($this->db, $admin, ['asig' => [$u['email'] => ['2099-03-10' => ['libre', 'festivo'], '2099-03-11' => ['libre']]]]);
+        $c = calendario_teorico($this->db, $u, '2099-03-10', '2099-03-11');
+        $this->assertSame('F', celda_turno($c['2099-03-10'], horarios($this->db), true)[0]);
+        $this->assertSame('D', celda_turno($c['2099-03-11'], horarios($this->db), true)[0]);
+    }
+
+    public function testLaMigracionCargaLosFestivos2027(): void
+    {
+        $n = fn($f) => (int)$this->db->query("SELECT COUNT(*) FROM festivos WHERE fecha = '$f' AND centro_id IS NULL")->fetchColumn();
+        foreach (['2027-01-06', '2027-03-19', '2027-05-17', '2027-09-08', '2027-09-10', '2027-12-25'] as $f) $this->assertSame(1, $n($f), $f);
+    }
 }
