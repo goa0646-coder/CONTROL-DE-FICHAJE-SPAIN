@@ -289,3 +289,29 @@ function color_turno(string $nombre, string $entrada): string
     $h = (int)substr($entrada, 0, 2);
     return $entrada === '' ? '#64748b' : ($h >= 20 || $h < 5 ? '#6d28d9' : ($h >= 13 ? '#2563eb' : ($h >= 9 ? '#ea580c' : '#f59e0b')));
 }
+
+// Lo que se ve en el calendario, mes a mes, para descargar (una hoja por mes; $mes = 0 → todo el año) más una hoja «Leyenda».
+function hojas_calendario_visible(PDO $db, int $anio, int $mes = 0): array
+{
+    $hors = horarios($db);
+    $personas = $db->query("SELECT * FROM usuarios WHERE activo = 1 AND rol <> 'inspeccion' ORDER BY nombre, apellidos")->fetchAll();
+    $out = [];
+    foreach ($mes ? [$mes] : range(1, 12) as $m) {
+        $n = (int)date('t', strtotime("$anio-$m-01"));
+        $cab = ['Persona', 'Email'];
+        for ($d = 1; $d <= $n; $d++) $cab[] = mb_substr(DIAS[(int)date('N', strtotime("$anio-$m-$d"))], 0, 1) . " $d";
+        $h = [$cab];
+        foreach ($personas as $u) {
+            $cal = calendario_teorico($db, $u, sprintf('%04d-%02d-01', $anio, $m), sprintf('%04d-%02d-%02d', $anio, $m, $n));
+            $fila = [nombre($u), $u['email']];
+            foreach ($cal as $c) $fila[] = celda_turno($c, $hors, true)[0];
+            $h[] = $fila;
+        }
+        $out[ucfirst(MESES[$m]) . " $anio"] = $h;
+    }
+    $ley = [['Letra', 'Qué es']];
+    foreach ($hors as $x) if ($x['activo'] && $x['abreviatura'] !== '') $ley[] = [$x['abreviatura'], 'Turno: ' . $x['nombre']];
+    foreach (tipos_ausencia($db) as $t) if ($t['abreviatura'] !== '') $ley[] = [$t['abreviatura'], 'Ausencia: ' . $t['nombre']];
+    array_push($ley, ['F', 'Festivo'], ['D', 'Descanso']);
+    return $out + ['Leyenda' => $ley];
+}

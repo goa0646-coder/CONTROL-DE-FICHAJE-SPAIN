@@ -122,4 +122,20 @@ class LetrasAusenciaTest extends Base
         $this->expectException(DomainException::class);
         quitar_ausencias($this->db, $yo, (int)$a['id'], '2027-01-01', '2027-01-02');
     }
+
+    public function testDescargaDelCalendarioMuestraBajasFestivosYDescansos(): void
+    {
+        $yo = $this->usuario(['rol' => 'admin']);
+        $h = $this->horario();
+        $a = $this->usuario(['horario_id' => $h]);
+        $it = (int)$this->db->query("SELECT id FROM tipos_ausencia WHERE abreviatura = 'IT'")->fetchColumn();
+        marcar_ausencia($this->db, $yo, $a, $it, '2027-01-11', '2027-01-12');
+        $hojas = hojas_calendario_visible($this->db, 2027, 1);
+        $this->assertSame(['Enero 2027', 'Leyenda'], array_keys($hojas));
+        $fila = array_values(array_filter($hojas['Enero 2027'], fn($f) => $f[1] === $a['email']))[0];
+        $this->assertSame('IT', substr($fila[2 + 10], -2), 'día 11 = baja');
+        $this->assertSame('F', $fila[2 + 0], '1 de enero = festivo');
+        $this->assertSame('D', $fila[2 + 1], 'sábado = descanso');
+        $this->assertCount(13, hojas_calendario_visible($this->db, 2027), '12 meses y la leyenda');
+    }
 }
