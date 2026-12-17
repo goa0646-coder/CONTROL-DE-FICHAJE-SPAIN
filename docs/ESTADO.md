@@ -25,3 +25,13 @@ Uso real desde el **1/12/2026**, en paralelo con el sistema anterior durante la 
 | 27/11/2026 | Antigravity | Fix: Bugs SMTP (inyección CRLF) y tipos de ausencia consumidos sin límite anual en listado saldos | PR #67 |
 | 27/11/2026 | Claude Code | Auditoría y arreglo del parche 27e: migración 031 en MariaDB, cachés con datos viejos, bolsa congelada, hora de los avisos, importar Excel, cron sin recordatorios ni Diagnóstico | 2026.11.27f |
 | 30/11/2026 | Claude Code | Turno partido: casilla «Excepción de horas diarias» por turno (migración 032) y horas descontando la pausa | 2026.11.30a |
+| 17/12/2026 | Claude Code | Cierre de etapa en rama `lote1-endurecimiento` (sin fusionar): letras de ausencia (038), festivos 2027 y F=festivo (039), EN→E (040), baja por maternidad (041), fichaje automático por Excel, páginas «Bajas y vacaciones» (poner, quitar de fecha a fecha, anular) y «Descargar calendarios» (Excel). Pruebas 222 en verde. En producción (indatime.pro): 2026.12.10p | 2026.12.10p |
+
+### Pendiente al cerrar la etapa (17/12/2026)
+
+- Rama `lote1-endurecimiento` NO fusionada en `master` y sin PR: decidir cuándo.
+- En el servidor falta el cambio de `app/turnos.php` (texto del turno teórico al pulsar un día de baja); necesita autorización expresa para subirlo.
+- Turnos: ME, TO y AD sin horas guardadas; decidir pausa de los partidos (P, PM, PT) y desactivar RE (HORARIO RECEP) pasando a R.
+- Ideas sin pedir: turno teórico estimado en ausencias sin turno debajo; importador con el diseño original (fecha en columna A); 2FA obligatorio a admins; honeypot.
+- Fechas de baja por maternidad de Patricia asumidas 01/01–31/01/2027.
+
