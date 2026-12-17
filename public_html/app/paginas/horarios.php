@@ -20,10 +20,8 @@ if (es_post()) {
             foreach (DIAS as $n => $_) {
                 $e = $_POST["e$n"] ?? '';
                 $s = $_POST["s$n"] ?? '';
-                $min = $a_min($_POST["h$n"] ?? '');
-                // Sin horas escritas: de entrada a salida, menos la pausa obligatoria del turno (p. ej. las 2 h de comida del partido).
-                if ($min === null && $e !== '' && $s !== '') $min = max(0, intdiv((strtotime("2000-01-01 $s") - strtotime("2000-01-01 $e") + 86400) % 86400, 60) - $pausa);
-                if ($min) $dias[$n] = [$e ?: null, $s ?: null, $min];
+                $x = dia_de_horario($e, $s, $_POST["c1$n"] ?? '', $_POST["c2$n"] ?? '', $a_min($_POST["h$n"] ?? ''), $pausa);
+                if ($x) $dias[$n] = $x;
             }
             db()->beginTransaction();
             $id = (int)($_POST['id'] ?? 0);
@@ -35,7 +33,7 @@ if (es_post()) {
                 $id = (int)db()->lastInsertId();
             }
             consulta(db(), 'DELETE FROM horario_dias WHERE horario_id = ?', [$id]);
-            foreach ($dias as $n => $x) consulta(db(), 'INSERT INTO horario_dias VALUES (?, ?, ?, ?, ?)', [$id, $n, ...$x]);
+            foreach ($dias as $n => $x) consulta(db(), 'INSERT INTO horario_dias (horario_id, dia, entrada, salida, minutos, corte_desde, corte_hasta) VALUES (?, ?, ?, ?, ?, ?, ?)', [$id, $n, ...$x]);
             db()->commit();
             auditar(db(), (int)$yo['id'], 'horario_guardado', "horario=$id");
         } elseif ($que === 'turnos') {
@@ -169,15 +167,17 @@ foreach ($lista as $x) $existentes[normalizar($x['nombre'])] = $x; ?>
   </div>
   <label>Margen de cortesía (minutos): pasado este tiempo sin fichar, se envía el aviso <input type="number" name="margen_min" min="0" value="<?= e($h['margen_min']) ?>"></label>
   <table>
-    <tr><th>Día</th><th>Entrada</th><th>Salida</th><th>Horas a trabajar</th></tr>
+    <tr><th>Día</th><th>1.ª franja: de</th><th>a</th><th>2.ª franja: de</th><th>a</th><th>Horas a trabajar</th></tr>
     <?php foreach (DIAS as $n => $dia): $x = $h['dias'][$n] ?? null; ?>
     <tr><td><?= $dia ?></td>
       <td><input type="time" name="e<?= $n ?>" value="<?= $hm($x['entrada'] ?? null) ?>"></td>
+      <td><input type="time" name="c1<?= $n ?>" value="<?= $hm($x['corte_desde'] ?? null) ?>"></td>
+      <td><input type="time" name="c2<?= $n ?>" value="<?= $hm($x['corte_hasta'] ?? null) ?>"></td>
       <td><input type="time" name="s<?= $n ?>" value="<?= $hm($x['salida'] ?? null) ?>"></td>
       <td><input name="h<?= $n ?>" value="<?= $x ? horas($x['minutos'] * 60) : '' ?>" placeholder="8:00" size="5"></td></tr>
     <?php endforeach ?>
   </table>
-  <p class="nota">Si dejas «Horas» vacío se calcula de entrada a salida. Para descontar la comida, escribe las horas efectivas (p. ej. 8:00). Día vacío = libre.</p>
+  <p class="nota">Horario continuo: rellena solo la primera «de» y la última «a» (se deja libre el «a» de la 1.ª y el «de» de la 2.ª). Partido: las cuatro horas (p. ej. 09:45–12:15 y 15:45–18:15) y las horas se calculan solas. Si dejas «Horas» vacío se calcula de entrada a salida. Para descontar la comida, escribe las horas efectivas (p. ej. 8:00). Día vacío = libre.</p>
   <label><input type="checkbox" name="activo" <?= $h['activo'] ? 'checked' : '' ?>> Activo</label>
   <button name="que" value="horario">Guardar horario</button> <?php if ($h['id']): ?><a href="?p=horarios">Nuevo</a><?php endif ?>
 </form>

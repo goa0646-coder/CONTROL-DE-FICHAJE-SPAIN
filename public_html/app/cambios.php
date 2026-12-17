@@ -29,7 +29,7 @@ function turno_del_dia(PDO $db, array $u, string $f): array
 {
     $c = calendario_teorico($db, $u, $f, $f)[$f];
     if ($c['ausencia'] && $c['ausencia']['minutos'] === null) throw new DomainException(nombre($u) . ' tiene ' . mb_strtolower($c['ausencia']['tipo']) . ' el ' . date('d/m', strtotime($f)) . '.');
-    return $c['turno'] && $c['horario_id'] ? [(int)$c['horario_id'], $c['horario'] . ($c['entrada'] ? ' ' . substr($c['entrada'], 0, 5) . '–' . substr((string)$c['salida'], 0, 5) : '')] : [null, 'Libre'];
+    return $c['turno'] && $c['horario_id'] ? [(int)$c['horario_id'], $c['horario'] . ($c['entrada'] ? ' ' . franjas($c) : '')] : [null, 'Libre'];
 }
 
 // Intercambia los turnos de los dos en esas fechas y comprueba el convenio. Sin $guardar lo deshace (solo prueba).

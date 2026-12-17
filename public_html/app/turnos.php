@@ -53,7 +53,7 @@ function guardar_turnos(PDO $db, array $filas): array
             }
             if ($pausa !== null) consulta($db, 'UPDATE horarios SET pausa_min = ? WHERE id = ?', [max(0, min(600, (int)$pausa)), $id]);
             consulta($db, 'DELETE FROM horario_dias WHERE horario_id = ?', [$id]);
-            for ($d = 1; $d <= 5; $d++) consulta($db, 'INSERT INTO horario_dias VALUES (?, ?, ?, ?, ?)', [$id, $d, "$e:00", "$s:00", $min($horas)]);
+            for ($d = 1; $d <= 5; $d++) consulta($db, 'INSERT INTO horario_dias (horario_id, dia, entrada, salida, minutos) VALUES (?, ?, ?, ?, ?)', [$id, $d, "$e:00", "$s:00", $min($horas)]);
         }
         $db->commit();
     } catch (Throwable $t) {
@@ -77,7 +77,7 @@ function celda_turno(array $c, array $hors, bool $detalle): array
     if ($c['festivo'] && !$c['turno']) return ['F', '', $c['festivo']];
     $h = $c['horario_id'] ? ($hors[$c['horario_id']] ?? null) : null;
     if (!$c['turno']) return [$c['laborable'] ? '' : 'D', '', $c['laborable'] ? '' : 'Descanso'];
-    $titulo = ($c['horario'] ?? '') . ($c['entrada'] && !$c['flexible'] ? ' ' . substr($c['entrada'], 0, 5) . '–' . substr((string)$c['salida'], 0, 5) : '');
+    $titulo = ($c['horario'] ?? '') . ($c['entrada'] && !$c['flexible'] ? ' ' . franjas($c) : '');
     if ($h && $h['abreviatura'] !== '') return [$h['abreviatura'], $h['color'], $titulo];
     return [rtrim(rtrim(number_format($c['turno'] / 60, 1, ',', ''), '0'), ','), '', $titulo];
 }

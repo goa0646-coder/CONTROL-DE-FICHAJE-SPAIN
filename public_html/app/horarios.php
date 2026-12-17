@@ -14,6 +14,32 @@ function horarios(PDO $db): array
     });
 }
 
+// «09:45–12:15 · 15:45–18:15» (partido) o «09:45–18:15».
+function franjas(array $c): string
+{
+    $h = fn($t) => substr((string)$t, 0, 5);
+    if (empty($c['entrada'])) return '';
+    return !empty($c['corte_desde']) && !empty($c['corte_hasta'])
+        ? $h($c['entrada']) . '–' . $h($c['corte_desde']) . ' · ' . $h($c['corte_hasta']) . '–' . $h($c['salida'])
+        : $h($c['entrada']) . '–' . $h($c['salida']);
+}
+
+// Un día de un horario a partir de lo escrito en el formulario: [entrada, salida, minutos, corte_desde, corte_hasta] o null si es libre.
+// Partido = franja 1 (entrada–$c1) y franja 2 ($c2–salida); sin horas escritas suma las dos franjas, si no va de entrada a salida menos la pausa del turno.
+function dia_de_horario(string $e, string $s, string $c1, string $c2, ?int $min, int $pausa): ?array
+{
+    $m = fn(string $t) => preg_match('/^([01]\d|2[0-3]):([0-5]\d)$/', $t, $x) ? $x[1] * 60 + $x[2] : null;
+    $partido = $c1 !== '' || $c2 !== '';
+    if ($partido) {
+        [$a, $b, $c, $d] = [$m($e), $m($c1), $m($c2), $m($s)];
+        if ($a === null || $b === null || $c === null || $d === null || !($a < $b && $b < $c && $c < $d)) throw new DomainException('Un horario partido necesita las cuatro horas en orden: entrada, fin de la 1.ª franja, inicio de la 2.ª y salida.');
+        $min ??= ($b - $a) + ($d - $c);
+    } elseif ($min === null && $e !== '' && $s !== '') {
+        $min = max(0, intdiv((strtotime("2000-01-01 $s") - strtotime("2000-01-01 $e") + 86400) % 86400, 60) - $pausa);
+    }
+    return $min ? [$e ?: null, $s ?: null, $min, $partido ? $c1 : null, $partido ? $c2 : null] : null;
+}
+
 function rango_fechas(string $desde, string $hasta): array
 {
     $out = [];
@@ -51,6 +77,7 @@ function calendario_teorico_calcular(PDO $db, array $u, string $desde, string $h
             'minutos' => $extra ? 0 : $min, 'turno' => $a && $a['minutos'] === null ? 0 : $turno,
             'extra' => $extra, 'fuerza_mayor' => $extra && $p['fuerza_mayor'],
             'entrada' => $dia['entrada'] ?? null, 'salida' => $dia['salida'] ?? null,
+            'corte_desde' => $dia['corte_desde'] ?? null, 'corte_hasta' => $dia['corte_hasta'] ?? null,
             'flexible' => $hid ? (bool)$h[$hid]['flexible'] : true, 'margen' => $hid ? (int)$h[$hid]['margen_min'] : 0,
             'festivo' => $fest[$f] ?? null, 'ausencia' => $a,
             // Un descanso planificado nunca es laborable; sin horario ni planificación, de lunes a viernes sí.

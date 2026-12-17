@@ -34,7 +34,7 @@ abstract class Base extends TestCase
     {
         $this->db->prepare('INSERT INTO horarios (nombre, flexible, margen_min) VALUES (?, ?, 10)')->execute(['H' . uniqid(), (int)$flexible]);
         $id = (int)$this->db->lastInsertId();
-        foreach ($dias as $d) $this->db->prepare('INSERT INTO horario_dias VALUES (?, ?, ?, ?, ?)')->execute([$id, $d, $e, $s, $min]);
+        foreach ($dias as $d) $this->db->prepare('INSERT INTO horario_dias (horario_id, dia, entrada, salida, minutos) VALUES (?, ?, ?, ?, ?)')->execute([$id, $d, $e, $s, $min]);
         return $id;
     }
 
