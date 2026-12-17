@@ -75,6 +75,7 @@ function calendario_teorico_calcular(PDO $db, array $u, string $desde, string $h
             'horario' => $hid ? $h[$hid]['nombre'] : null, 'horario_id' => $hid, 'puesto_id' => $p['puesto_id'] ?? null,
             // minutos = teóricos (no incluyen turnos aceptados como horas extra); turno = duración del turno que toca.
             'minutos' => $extra ? 0 : $min, 'turno' => $a && $a['minutos'] === null ? 0 : $turno,
+            'turno_teorico' => $turno, // lo que tocaba trabajar aunque haya ausencia (para enseñarlo en el calendario)
             'extra' => $extra, 'fuerza_mayor' => $extra && $p['fuerza_mayor'],
             'entrada' => $dia['entrada'] ?? null, 'salida' => $dia['salida'] ?? null,
             'corte_desde' => $dia['corte_desde'] ?? null, 'corte_hasta' => $dia['corte_hasta'] ?? null,

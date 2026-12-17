@@ -63,4 +63,25 @@ class LetrasAusenciaTest extends Base
         $n = fn($f) => (int)$this->db->query("SELECT COUNT(*) FROM festivos WHERE fecha = '$f' AND centro_id IS NULL")->fetchColumn();
         foreach (['2027-01-06', '2027-03-19', '2027-05-17', '2027-09-08', '2027-09-10', '2027-12-25'] as $f) $this->assertSame(1, $n($f), $f);
     }
+
+    public function testBajaMuestraElTurnoTeoricoSinHorasEfectivas(): void
+    {
+        $admin = $this->usuario(['rol' => 'admin']);
+        $h = $this->horario();
+        $u = $this->usuario();
+        $this->db->exec("INSERT INTO planificacion (usuario_id, fecha, horario_id) VALUES ({$u['id']}, '2099-03-10', $h)");
+        $t = $this->tipo('Baja prueba', 'BP');
+        consulta($this->db, "INSERT INTO ausencias (usuario_id, tipo_id, desde, hasta, estado, pedida_utc, pedida_por) VALUES (?, ?, '2099-03-10', '2099-03-10', 'aprobada', ?, ?)", [$u['id'], $t, ahora(), $admin['id']]);
+        $c = calendario_teorico($this->db, $u, '2099-03-10', '2099-03-10')['2099-03-10'];
+        $this->assertSame(0, $c['minutos']);
+        $this->assertStringContainsString('turno teórico', celda_turno($c, horarios($this->db), true)[2]);
+        $this->assertStringContainsString('0 h efectivas', celda_turno($c, horarios($this->db), true)[2]);
+    }
+
+    public function testMigracionCreaBajaPorMaternidad(): void
+    {
+        $this->db->exec("DELETE FROM tipos_ausencia WHERE nombre = 'Baja por maternidad'");
+        $this->db->exec(file_get_contents(__DIR__ . '/../public_html/app/migraciones/041_baja_maternidad.sql'));
+        $this->assertSame('BM', $this->db->query("SELECT abreviatura FROM tipos_ausencia WHERE nombre = 'Baja por maternidad'")->fetchColumn());
+    }
 }

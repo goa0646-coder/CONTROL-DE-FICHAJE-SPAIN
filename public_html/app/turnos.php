@@ -71,7 +71,10 @@ function celda_turno(array $c, array $hors, bool $detalle): array
         // Con el turno que tenía debajo: «M·V», y al pasar o pulsar «AUXILIAR MAÑANA (Vacaciones)».
         $h = !empty($c['horario_id']) ? ($hors[$c['horario_id']] ?? null) : null;
         $base = $h ? ($h['abreviatura'] !== '' ? $h['abreviatura'] : '') : '';
-        $titulo = ($h ? $h['nombre'] . ' ' : '') . '(' . $c['ausencia']['tipo'] . ')';
+        // Con el turno teórico (el que tocaba) y sus horas, sin horas efectivas de trabajo.
+        $teo = (int)($c['turno_teorico'] ?? 0);
+        $titulo = ($h ? $h['nombre'] . ($c['entrada'] && !$c['flexible'] ? ' ' . franjas($c) : '') . ' ' : '') . '(' . $c['ausencia']['tipo'] . ')'
+            . ($teo ? ' · turno teórico ' . horas($teo * 60) . ', 0 h efectivas' : '');
         return $detalle ? [($base !== '' ? "{$base}·" : '') . $ini, $c['ausencia']['color'], $titulo] : ['·', '#6b7280', 'Ausente'];
     }
     if ($c['festivo'] && !$c['turno']) return ['F', '', $c['festivo']];
