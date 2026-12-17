@@ -103,4 +103,23 @@ class LetrasAusenciaTest extends Base
         anular_ausencia($this->db, $yo, $id);
         $this->assertSame('cancelada', $this->db->query("SELECT estado FROM ausencias WHERE id = $id")->fetchColumn());
     }
+
+    public function testQuitarDiasRecortaParteOAnula(): void
+    {
+        $yo = $this->usuario(['rol' => 'admin']);
+        $a = $this->usuario();
+        $it = (int)$this->db->query("SELECT id FROM tipos_ausencia WHERE abreviatura = 'IT'")->fetchColumn();
+        marcar_ausencia($this->db, $yo, $a, $it, '2027-01-01', '2027-01-31');
+        $this->assertSame(1, quitar_ausencias($this->db, $yo, (int)$a['id'], '2027-01-10', '2027-01-12'));
+        $d = ausencias_por_dia($this->db, (int)$a['id'], '2027-01-01', '2027-01-31');
+        $this->assertCount(28, $d);
+        $this->assertArrayNotHasKey('2027-01-11', $d);
+        $this->assertArrayHasKey('2027-01-13', $d);
+        quitar_ausencias($this->db, $yo, (int)$a['id'], '2026-12-01', '2027-01-05'); // recorta el principio
+        $this->assertArrayNotHasKey('2027-01-05', ausencias_por_dia($this->db, (int)$a['id'], '2027-01-01', '2027-01-31'));
+        quitar_ausencias($this->db, $yo, (int)$a['id'], '2027-01-01', '2027-12-31'); // todo
+        $this->assertCount(0, ausencias_por_dia($this->db, (int)$a['id'], '2027-01-01', '2027-01-31'));
+        $this->expectException(DomainException::class);
+        quitar_ausencias($this->db, $yo, (int)$a['id'], '2027-01-01', '2027-01-02');
+    }
 }

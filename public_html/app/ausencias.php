@@ -142,6 +142,41 @@ function anular_ausencia(PDO $db, array $yo, int $id): void
     auditar($db, (int)$yo['id'], 'ausencia_anulada', "ausencia=$id usuario={$a['usuario_id']}");
 }
 
+// Quita los días entre dos fechas de las ausencias de una persona: las que caen enteras se anulan, las que se pasan se recortan
+// y la que envuelve el periodo se parte en dos. Devuelve cuántas ausencias se tocaron.
+function quitar_ausencias(PDO $db, array $yo, int $uid, string $desde, string $hasta): int
+{
+    foreach ([$desde, $hasta] as $f) if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $f) || !strtotime($f)) throw new DomainException('Revisa las fechas.');
+    if ($hasta < $desde) throw new DomainException('La fecha final no puede ser anterior a la inicial.');
+    $dia = fn(string $f, int $n) => date('Y-m-d', strtotime("$f $n day"));
+    $filas = consulta($db, "SELECT * FROM ausencias WHERE usuario_id = ? AND estado IN ('pendiente','aprobada') AND desde <= ? AND hasta >= ?", [$uid, $hasta, $desde])->fetchAll();
+    if (!$filas) throw new DomainException('Esa persona no tiene ausencias en esas fechas.');
+    $db->beginTransaction();
+    try {
+        foreach ($filas as $a) {
+            $antes = $a['desde'] < $desde;
+            $despues = $a['hasta'] > $hasta;
+            if (!$antes && !$despues) {
+                consulta($db, "UPDATE ausencias SET estado = 'cancelada' WHERE id = ?", [$a['id']]);
+            } elseif ($antes) {
+                consulta($db, 'UPDATE ausencias SET hasta = ? WHERE id = ?', [$dia($desde, -1), $a['id']]);
+                if ($despues) {
+                    consulta($db, "INSERT INTO ausencias (usuario_id, tipo_id, desde, hasta, motivo, pedida_por, pedida_utc, estado, resuelta_por, resuelta_utc)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [$uid, $a['tipo_id'], $dia($hasta, 1), $a['hasta'], $a['motivo'], $yo['id'], ahora(), $a['estado'], $yo['id'], ahora()]);
+                }
+            } else {
+                consulta($db, 'UPDATE ausencias SET desde = ? WHERE id = ?', [$dia($hasta, 1), $a['id']]);
+            }
+        }
+        auditar($db, (int)$yo['id'], 'ausencia_recortada', "usuario=$uid $desde..$hasta ausencias=" . count($filas));
+        $db->commit();
+    } catch (Throwable $e) {
+        $db->rollBack();
+        throw $e;
+    }
+    return count($filas);
+}
+
 function ausencia(PDO $db, int $id): ?array
 {
     return consulta($db, 'SELECT a.*, t.nombre AS tipo, t.color, t.por_horas, t.justificante AS pide_justificante, u.nombre, u.apellidos, u.responsable_id, u.departamento_id

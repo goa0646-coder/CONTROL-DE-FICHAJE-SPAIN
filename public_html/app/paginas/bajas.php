@@ -4,7 +4,12 @@ $yo = requiere('admin');
 $personas = db()->query('SELECT * FROM usuarios WHERE activo = 1 ORDER BY apellidos, nombre')->fetchAll();
 if (es_post()) {
     try {
-        if ($id = (int)($_POST['anular'] ?? 0)) {
+        if (($_POST['que'] ?? '') === 'quitar') {
+            $uid = (int)($_POST['persona'] ?? 0);
+            if (!in_array($uid, array_map('intval', array_column($personas, 'id')), true)) throw new DomainException('Elige a la persona.');
+            quitar_ausencias(db(), $yo, $uid, $_POST['desde'] ?? '', $_POST['hasta'] ?? '');
+            aviso('Listo: días quitados.');
+        } elseif ($id = (int)($_POST['anular'] ?? 0)) {
             anular_ausencia(db(), $yo, $id);
             aviso('Ausencia anulada.');
         } else {
@@ -35,6 +40,17 @@ cabecera('Bajas y vacaciones', $yo);
   </div>
   <details open><summary>Personas (una o varias)</summary><div class="lista-personas"><?php foreach ($personas as $p): ?><label><input type="checkbox" name="usuarios[]" value="<?= e($p['id']) ?>"> <?= e(nombre($p)) ?></label><?php endforeach ?></div></details>
   <button>Guardar</button>
+</form>
+<form method="post" class="tarjeta">
+  <?= csrf_campo() ?>
+  <h2>Quitar baja o vacaciones de fecha a fecha</h2>
+  <p class="nota">Quita solo esos días de lo que tenga la persona; el resto de su baja se mantiene.</p>
+  <div class="filtros">
+    <label>Persona <select name="persona" required><option value="">Elige…</option><?php foreach ($personas as $p): ?><option value="<?= e($p['id']) ?>"><?= e(nombre($p)) ?></option><?php endforeach ?></select></label>
+    <label>Fecha de inicio <input type="date" name="desde" required></label>
+    <label>Fecha de fin <input type="date" name="hasta" required></label>
+  </div>
+  <button name="que" value="quitar">Quitar esos días</button>
 </form>
 <h2>Ya puestas (desde el 1 de enero)</h2>
 <?php if (!$lista): ?><p class="nota">Ninguna todavía.</p><?php else: ?>
