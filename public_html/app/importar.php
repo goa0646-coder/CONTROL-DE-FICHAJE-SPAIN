@@ -208,7 +208,7 @@ function preparar_importacion(PDO $db, array $filas): array
 }
 
 // Aplica el plan. Devuelve ['nuevos' => [uid…], 'actualizados' => n, 'ascendidos' => [nombre…]].
-function aplicar_importacion(PDO $db, array $plan, bool $actualizar): array
+function aplicar_importacion(PDO $db, array $plan, bool $actualizar, bool $puede_auto = false): array
 {
     $db->beginTransaction();
     try {
@@ -225,7 +225,7 @@ function aplicar_importacion(PDO $db, array $plan, bool $actualizar): array
                 'centro_id' => $f['centro'] ? $ids['centros'][normalizar($f['centro'])] : null,
                 'departamento_id' => $f['departamento'] ? $ids['departamentos'][normalizar($f['departamento'])] : null,
                 'horario_id' => $f['horario_id'], 'activo' => (int)$f['activo']];
-            if ($f['fichaje_auto'] !== null) $c['fichaje_auto'] = $f['fichaje_auto']; // vacío = no tocar
+            if ($puede_auto && $f['fichaje_auto'] !== null) $c['fichaje_auto'] = $f['fichaje_auto']; // vacío = no tocar; solo quien ve valoraciones, como en la ficha
             if ($f['dni'] !== '') $c['dni'] = $f['dni'];
             if ($f['num_empleado']) $c['num_empleado'] = $f['num_empleado'];
             foreach (['telefono' => 'telefono', 'nss' => 'nss', 'nacimiento' => 'fecha_nacimiento'] as $k => $col) if (!empty($f[$k])) $c[$col] = $f[$k];

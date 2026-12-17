@@ -124,7 +124,9 @@ class ImportarTest extends Base
         $ruta = $this->xlsx([['Nombre', 'Apellidos', 'Email', 'Fichaje automático'], ['Auto', 'Prueba', 'auto@prueba.es', 'Sí'], ['Otra', 'Prueba', 'otra@prueba.es', '']]);
         [$filas] = filas_importables(leer_hoja($ruta, 'xlsx'));
         unlink($ruta);
-        aplicar_importacion($this->db, preparar_importacion($this->db, $filas), true);
+        aplicar_importacion($this->db, preparar_importacion($this->db, $filas), true, false);
+        $this->assertSame(0, (int)consulta($this->db, "SELECT fichaje_auto FROM usuarios WHERE email = 'auto@prueba.es'")->fetchColumn(), 'sin permiso no se activa');
+        aplicar_importacion($this->db, preparar_importacion($this->db, $filas), true, true);
         $v = fn($e) => (int)consulta($this->db, 'SELECT fichaje_auto FROM usuarios WHERE email = ?', [$e])->fetchColumn();
         $this->assertSame([1, 0], [$v('auto@prueba.es'), $v('otra@prueba.es')]);
     }

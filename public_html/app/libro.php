@@ -201,7 +201,7 @@ function aplicar_libro(PDO $db, array $yo, array $plan, bool $actualizar, bool $
     }
     if (isset($s['personas']) && $s['personas']['filas']) {
         // Se vuelve a preparar ahora: los turnos y puestos del libro ya existen.
-        $r = aplicar_importacion($db, preparar_importacion($db, $s['personas']['filas']), $actualizar);
+        $r = aplicar_importacion($db, preparar_importacion($db, $s['personas']['filas']), $actualizar, ve_valoraciones($db, $yo));
         $res['personas'] = count($r['nuevos']) . " nuevas, {$r['actualizados']} actualizadas";
         $res['_nuevos'] = $r['nuevos'];
     }
