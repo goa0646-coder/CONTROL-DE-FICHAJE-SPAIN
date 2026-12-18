@@ -56,11 +56,18 @@ for (const el of document.querySelectorAll('[data-reloj]')) {
 // Contador de horas trabajadas hoy, con segundero mientras se está trabajando.
 for (const el of document.querySelectorAll('[data-contador]')) {
   const base = +el.dataset.contador, inicio = Date.now();
+  const para = el.dataset.para === undefined ? Infinity : +el.dataset.para; // segundos hasta el fin del turno
   const pinta = () => {
-    const s = base + (el.hasAttribute('data-corre') ? Math.floor((Date.now() - inicio) / 1000) : 0);
+    const corre = el.hasAttribute('data-corre');
+    const s = base + (corre ? Math.floor(Math.min((Date.now() - inicio) / 1000, para)) : 0);
     el.textContent = `${Math.floor(s / 3600)}:${String(Math.floor(s % 3600 / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    if (corre && (Date.now() - inicio) / 1000 >= para) { // turno terminado: el contador se para y avisa
+      el.removeAttribute('data-corre'); clearInterval(t);
+      const av = document.querySelector('[data-turno-fin]'); if (av) av.hidden = false;
+    }
   };
-  pinta(); if (el.hasAttribute('data-corre')) setInterval(pinta, 1000);
+  const t = el.hasAttribute('data-corre') ? setInterval(pinta, 1000) : 0;
+  pinta();
 }
 
 // GPS: una sola lectura al pulsar el botón (nunca seguimiento).

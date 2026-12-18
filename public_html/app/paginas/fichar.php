@@ -65,6 +65,18 @@ foreach (jornadas(fichajes_de(db(), (int)$u['id'], a_utc("$hoy -1 day"))) as $j)
     if (local($j['entrada'], 'Y-m-d') === $hoy || $j['salida'] === null) $trabajado += $j['trabajado'] + (!empty($j['en_curso']) ? time() - $j['en_curso'] : 0);
     if ($j['salida'] === null && time() - strtotime($j['entrada'] . ' UTC') > (reglas(db())['jornada_max_diaria_h'] + 3) * 3600) $abierta = $j['entrada'];
 }
+// Fin del turno en curso (hoy, o ayer si es una noche): pasada esa hora el contador deja de correr hasta que se fiche la salida.
+$fin_turno = null;
+if ($estado === 'dentro') foreach ([$hoy, date('Y-m-d', strtotime("$hoy -1 day"))] as $d) {
+    $c = $d === $hoy ? $dia : calendario_teorico(db(), $u, $d, $d)[$d];
+    if ($c['flexible'] || !$c['entrada'] || !$c['salida'] || !$c['turno']) continue;
+    $ini = ts_local($d, $c['entrada']);
+    $f = ts_local($d, $c['salida']);
+    if ($f <= $ini) $f += 86400;
+    if (time() >= $ini - 4 * 3600 && time() < $f + 86400) { $fin_turno = $f; if (time() < $f || $d === $hoy) break; }
+}
+$turno_acabado = $fin_turno !== null && time() >= $fin_turno;
+if ($turno_acabado) $trabajado = max(0, $trabajado - (time() - $fin_turno));
 $sin_leer = array_slice(anuncios_pendientes(db(), $u), 0, 3);
 $hora = (int)local(ahora(), 'G');
 $saludo = $hora < 7 ? 'Buenas noches' : ($hora < 14 ? 'Buenos días' : ($hora < 21 ? 'Buenas tardes' : 'Buenas noches'));
@@ -86,7 +98,8 @@ $hoy_txt = $dia['ausencia'] ? $dia['ausencia']['tipo'] : ($dia['festivo'] ? 'Fes
       <p class="estado <?= $estado ?>"><?= ['fuera' => 'Fuera', 'dentro' => 'Trabajando', 'pausa' => 'En pausa'][$estado] ?></p>
     </div>
   </div>
-  <p class="llevas"><strong data-contador="<?= (int)$trabajado ?>"<?= $estado === 'dentro' ? ' data-corre' : '' ?>><?= sprintf('%d:%02d:%02d', intdiv((int)$trabajado, 3600), intdiv((int)$trabajado % 3600, 60), (int)$trabajado % 60) ?></strong> trabajadas hoy<?= $teorico ? ' de ' . horas($teorico) . ' h' : '' ?></p>
+  <p class="llevas"><strong data-contador="<?= (int)$trabajado ?>"<?= $estado === 'dentro' && !$turno_acabado ? ' data-corre' : '' ?><?= $estado === 'dentro' && $fin_turno && !$turno_acabado ? ' data-para="' . ($fin_turno - time()) . '"' : '' ?>><?= sprintf('%d:%02d:%02d', intdiv((int)$trabajado, 3600), intdiv((int)$trabajado % 3600, 60), (int)$trabajado % 60) ?></strong> trabajadas hoy<?= $teorico ? ' de ' . horas($teorico) . ' h' : '' ?></p>
+  <p class="aviso info" data-turno-fin<?= $turno_acabado ? '' : ' hidden' ?>><?= icono('alerta') ?><span>Turno terminado, falta fichar la salida.</span></p>
   <?php if ($abierta): ?><p class="aviso error"><?= icono('alerta') ?><span>Tu jornada sigue abierta desde el <?= local($abierta, 'd/m') ?> a las <?= local($abierta, 'H:i') ?>. Si se te olvidó salir, ficha la salida y pide una <a href="?p=correcciones">corrección</a> con la hora real.</span></p><?php endif ?>
   <?php foreach (pausas_sin_justificante(db(), (int)$u['id']) as $pj): ?>
   <form method="post" enctype="multipart/form-data" class="aviso <?= $pj['vence_utc'] < ahora() ? 'error' : 'info' ?> justificar"><?= csrf_campo() ?>

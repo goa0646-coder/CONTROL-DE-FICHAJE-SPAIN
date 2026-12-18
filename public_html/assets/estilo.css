@@ -668,3 +668,4 @@ blockquote { margin: .4rem 0; padding: .5rem .8rem; border-left: 3px solid var(-
 .tipos-boton small { opacity: .75; }
 .tipos-boton input:checked + span { border-color: var(--acento); background: var(--acento-suave); }
 .tipos-boton input:focus-visible + span { outline: 3px solid var(--acento); outline-offset: 2px; }
+[data-turno-fin][hidden] { display: none; }

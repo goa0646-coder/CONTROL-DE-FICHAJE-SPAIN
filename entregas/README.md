@@ -55,4 +55,5 @@ Cada ZIP es el contenido de `public_html` + `config.ejemplo.php` (sin pruebas, v
 | 2026.12.05a | Cierre automático a las 12 h sin turno o flexible; las horas contadas no pasan del turno salvo horas extra preautorizadas (Usuarios) o horario flexible; columna «Exceso sin autorizar» en informes. Migración 033 |
 
 `inda-esquema.sql`: esquema completo de la base de datos (para instalar desde cero).
-| **2026.12.10s + AURE c869216** | **Última (ZIP 60).** Ratios: el turno «AUXILIAR 4º» (4) cuenta como «AUXILIAR MAÑANA» (migración 043, columna `cuenta_como`); ya no sale «faltan» cuando hay auxiliares en el 4. |
+| **2026.12.10s + AURE c869216** | Ratios: el turno «AUXILIAR 4º» (4) cuenta como «AUXILIAR MAÑANA» (migración 043, columna `cuenta_como`); ya no sale «faltan» cuando hay auxiliares en el 4. |
+| **2026.12.10t + AURE 5e75a41** | **Última (ZIP 61).** INDA: el contador de horas se para a la hora de fin del turno y sale «Turno terminado, falta fichar la salida». AURE: «Escanear informe» en el alta de residente (IA, con revisión, sin guardar el documento). |
