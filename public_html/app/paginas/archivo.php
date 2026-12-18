@@ -28,6 +28,6 @@ if (isset($_GET['e'])) {
     enviar_archivo($en['archivo'], $en['nombre_original'] ?: 'adjunto');
 }
 $d = documento(db(), (int)($_GET['d'] ?? 0));
-if (!$d || !puede_ver_documento($yo, $d)) exit('No disponible.');
+if (!$d || !puede_ver_documento($yo, $d) || !documento_visible(db(), $d, $yo)) exit('No disponible.');
 auditar(db(), (int)$yo['id'], 'ver_documento', "documento={$d['id']}");
 enviar_archivo($d['archivo'], $d['nombre_original']);

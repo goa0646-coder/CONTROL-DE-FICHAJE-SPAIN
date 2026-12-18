@@ -26,10 +26,10 @@ if (es_post()) {
             $titulo = mb_substr(trim($_POST['titulo'] ?? '') ?: 'Nómina', 0, 150);
             $archivo = guardar_archivo($f);
             $firma = !empty($_POST['firma']) ? 1 : 0;
-            consulta(db(), 'INSERT INTO documentos (usuario_id, titulo, archivo, nombre_original, requiere_firma, subido_por, subido_utc) VALUES (?, ?, ?, ?, ?, ?, ?)',
-                [$u['id'], $titulo, $archivo, preg_replace('/[^\w\- ]/u', '', $titulo) . '.pdf', $firma, $yo['id'], ahora()]);
+            consulta(db(), 'INSERT INTO documentos (usuario_id, titulo, archivo, nombre_original, requiere_firma, acuse, subido_por, subido_utc) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                [$u['id'], $titulo, $archivo, preg_replace('/[^\w\- ]/u', '', $titulo) . '.pdf', $firma, $firma, $yo['id'], ahora()]);
             $id = (int)db()->lastInsertId();
-            notificar(db(), (int)$u['id'], "documento:$id", "Tienes tu nómina en INDA: $titulo" . ($firma ? ' (pendiente de firmar el recibí)' : '') . '.', 'documentos');
+            notificar(db(), (int)$u['id'], "documento:$id", "Tienes tu nómina en INDA: $titulo" . ($firma ? ' (firma el acuse de recibo para verla)' : '') . '.', 'documentos');
             auditar(db(), (int)$yo['id'], 'nomina_enviada', "documento=$id usuario={$u['id']}");
             exit(json_encode(['ok' => true]));
         }
@@ -53,7 +53,7 @@ cabecera('Nóminas', $yo);
   <label>PDF <input type="file" accept="application/pdf" multiple data-archivos></label>
   <div class="filtros">
     <label>Título <input data-titulo placeholder="Nómina octubre 2026 (se rellena solo)"></label>
-    <label><input type="checkbox" data-firma checked> Pedir firma de recibí</label>
+    <label><input type="checkbox" data-firma checked> Pedir acuse de recibo (firma con el dedo y DNI; la nómina se ve al firmar)</label>
   </div>
   <button type="button" data-leer>Leer nóminas</button>
   <p class="nota" data-progreso></p>
