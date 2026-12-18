@@ -10,7 +10,7 @@ if (es_post()) {
             aviso('Acuse de recibo firmado. Ya puedes ver el documento; tienes tu certificado en tus documentos.');
         } elseif ($que === 'recordar' && $gestor) {
             $d = documento(db(), (int)($_POST['id'] ?? 0));
-            if (!$d || !puede_ver_documento($yo, $d)) throw new DomainException('Documento no disponible.');
+            if (!$d || !puede_ver_documento($yo, $d) || ($yo['rol'] !== 'admin' && $d['subido_por'] != $yo['id'])) throw new DomainException('Documento no disponible.'); // como en «Enviados»: solo los suyos
             aviso('Recordatorio enviado a ' . recordar_acuse(db(), $d) . ' personas.');
         } elseif ($que === 'firmar') {
             $h = firmar_documento(db(), $yo, (int)$_POST['id'], $_POST['clave'] ?? '');
