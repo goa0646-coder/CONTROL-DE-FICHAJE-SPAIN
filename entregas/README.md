@@ -42,7 +42,7 @@ Cada ZIP es el contenido de `public_html` + `config.ejemplo.php` (sin pruebas, v
 | 2026.12.10o + AURE c869216 | «Bajas y vacaciones»: bloque «Quitar baja o vacaciones de fecha a fecha» (anula, recorta o parte la baja). |
 | 2026.12.10p + AURE c869216 | Nueva página «Descargar calendarios» (Administración): Excel del año o de un mes tal como se ve en el calendario, con hoja Leyenda. |
 | 2026.12.10q + AURE c869216 | Nóminas y documentos con acuse de recibo como los anuncios: DNI, firma con el dedo, certificado PDF, se ven al firmar, lista de firmados/pendientes y recordatorio (migración 042). |
-| **2026.12.10r + AURE c869216** | **Última (ZIP 59).** Igual que 10q; además «Recordar a los pendientes» solo para administración o para quien subió el documento (revisión de seguridad). |
+| **2026.12.10r + AURE c869216** | Igual que 10q; además «Recordar a los pendientes» solo para administración o para quien subió el documento (revisión de seguridad). |
 | **2026.12.10f + AURE c869216** | Ausencias → Pedir: el tipo se elige con botones grandes en vez de desplegable (falla menos en móviles). |
 | **2026.12.10e + AURE c869216** | Calendario: administración puede poner desde la ventana del día (con «Aplicar hasta») ausencias (IT, vacaciones, libre disposición, compensación de festivos, maternidad…) y festivos. Migración 036: tipo «Compensación de festivos» y cargos con el nombre bien escrito (Ayudante de cocina, Administrador, Limpieza, Recepcionista). |
 | 2026.12.10d + AURE c869216 | Calendario agrupado por cargo (una banda por cargo con su color, y cada persona marcada con el de su cargo; «Sin cargo» al final). Importar desde Excel: casillas editables a mano antes de importar («Aplicar cambios» vuelve a revisar) y acceso directo «Importar desde Excel» en el menú, debajo de Empresa. |
@@ -55,3 +55,4 @@ Cada ZIP es el contenido de `public_html` + `config.ejemplo.php` (sin pruebas, v
 | 2026.12.05a | Cierre automático a las 12 h sin turno o flexible; las horas contadas no pasan del turno salvo horas extra preautorizadas (Usuarios) o horario flexible; columna «Exceso sin autorizar» en informes. Migración 033 |
 
 `inda-esquema.sql`: esquema completo de la base de datos (para instalar desde cero).
+| **2026.12.10s + AURE c869216** | **Última (ZIP 60).** Ratios: el turno «AUXILIAR 4º» (4) cuenta como «AUXILIAR MAÑANA» (migración 043, columna `cuenta_como`); ya no sale «faltan» cuando hay auxiliares en el 4. |

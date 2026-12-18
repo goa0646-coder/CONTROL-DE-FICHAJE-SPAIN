@@ -57,4 +57,17 @@ class RatiosTest extends Base
         $this->assertNotEmpty(consulta($this->db, "SELECT 1 FROM avisos WHERE usuario_id = ? AND clave LIKE 'ratio:2030-06-10:%'", [$admin['id']])->fetchColumn());
         $this->assertSame(0, revisar_ratios($this->db, $hoy), 'una vez por día y turno');
     }
+
+    public function testTurnoQueCuentaComoOtroCubreElRatio(): void
+    {
+        $dias = [1, 2, 3, 4, 5, 6, 7];
+        $manana = $this->horario($dias, '07:00', '15:00');
+        $cuatro = $this->horario($dias, '07:00', '14:00', 420);
+        $this->regla($manana, 2);
+        $a = $this->usuario(['horario_id' => $manana]);
+        $b = $this->usuario(['horario_id' => $cuatro]);
+        $this->assertSame([[$manana, null, 1]], array_map(fn($x) => [$x[1], $x[2], $x[3]], desvios($this->db, [$a, $b], '2030-03-04', '2030-03-04')), 'sin equivalencia falta 1');
+        $this->db->exec("UPDATE horarios SET cuenta_como = $manana WHERE id = $cuatro");
+        $this->assertSame([], desvios($this->db, [$a, $b], '2030-03-04', '2030-03-04'), 'el 4 cuenta como mañana');
+    }
 }

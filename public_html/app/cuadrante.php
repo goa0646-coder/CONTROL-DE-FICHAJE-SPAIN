@@ -78,6 +78,12 @@ function cubrir_dia(array $necesidades, array $dia, array $puestos_de): array
     return $out;
 }
 
+// [horario_id => horario con el que cuenta en los ratios]; solo los turnos que cuentan como otro.
+function turnos_equivalentes(PDO $db): array
+{
+    return array_map('intval', $db->query('SELECT id, cuenta_como FROM horarios WHERE cuenta_como IS NOT NULL')->fetchAll(PDO::FETCH_KEY_PAIR));
+}
+
 // Huecos entre $desde y $hasta: [[fecha, horario_id, puesto_id, faltan], …]. Tiene en cuenta bajas y vacaciones aprobadas.
 function huecos(PDO $db, array $personas, string $desde, string $hasta): array
 {
@@ -88,6 +94,7 @@ function huecos(PDO $db, array $personas, string $desde, string $hasta): array
 function desvios(PDO $db, array $personas, string $desde, string $hasta): array
 {
     $pp = puestos_por_persona($db);
+    $eq = turnos_equivalentes($db);
     $cals = [];
     foreach ($personas as $u) $cals[$u['id']] = calendario_teorico($db, $u, $desde, $hasta);
     $out = [];
@@ -95,7 +102,7 @@ function desvios(PDO $db, array $personas, string $desde, string $hasta): array
         $dia = [];
         foreach ($cals as $uid => $cal) {
             $c = $cal[$f];
-            if ($c['horario_id'] && $c['turno'] > 0) $dia[$uid] = ['horario_id' => $c['horario_id'], 'puesto_id' => $c['puesto_id']];
+            if ($c['horario_id'] && $c['turno'] > 0) $dia[$uid] = ['horario_id' => $eq[$c['horario_id']] ?? $c['horario_id'], 'puesto_id' => $c['puesto_id']];
         }
         $nec = necesidades_dia($db, $f);
         $usados = [];

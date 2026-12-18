@@ -24,9 +24,10 @@ function candidatos(PDO $db, array $personas, string $fecha, int $horario, ?int 
 {
     $pp = puestos_por_persona($db);
     $dia = [];
+    $eq = turnos_equivalentes($db);
     foreach ($personas as $u) {
         $c = calendario_teorico($db, $u, $fecha, $fecha)[$fecha];
-        if ($c['horario_id'] && $c['turno'] > 0) $dia[$u['id']] = ['horario_id' => $c['horario_id'], 'puesto_id' => $c['puesto_id']];
+        if ($c['horario_id'] && $c['turno'] > 0) $dia[$u['id']] = ['horario_id' => $eq[$c['horario_id']] ?? $c['horario_id'], 'puesto_id' => $c['puesto_id']];
     }
     $usados = [];
     foreach (cubrir_dia(necesidades_dia($db, $fecha), $dia, $pp) as [, , , $a]) $usados = array_merge($usados, $a);
