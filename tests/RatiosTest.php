@@ -70,4 +70,15 @@ class RatiosTest extends Base
         $this->db->exec("UPDATE horarios SET cuenta_como = $manana WHERE id = $cuatro");
         $this->assertSame([], desvios($this->db, [$a, $b], '2030-03-04', '2030-03-04'), 'el 4 cuenta como mañana');
     }
+
+    public function testTurnoConExcepcionDeJornadaSoloAvisa(): void
+    {
+        $u = $this->usuario();
+        $h = $this->horario([1, 2, 3, 4, 5, 6, 7], '07:30', '20:00', 660);
+        consulta($this->db, "INSERT INTO planificacion (usuario_id, fecha, horario_id) VALUES (?, '2030-03-04', ?)", [$u['id'], $h]);
+        $tipos = fn() => array_column(array_filter(comprobar_plan($this->db, $u, '2030-03-04', '2030-03-04'), fn($m) => $m[1] === 'jornada_max_diaria_h'), 3);
+        $this->assertSame(['bloqueo'], $tipos());
+        $this->db->exec("UPDATE horarios SET excepcion_jornada = 1 WHERE id = $h");
+        $this->assertSame(['aviso'], $tipos());
+    }
 }

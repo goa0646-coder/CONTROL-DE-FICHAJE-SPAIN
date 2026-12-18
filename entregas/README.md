@@ -56,4 +56,5 @@ Cada ZIP es el contenido de `public_html` + `config.ejemplo.php` (sin pruebas, v
 
 `inda-esquema.sql`: esquema completo de la base de datos (para instalar desde cero).
 | **2026.12.10s + AURE c869216** | Ratios: el turno «AUXILIAR 4º» (4) cuenta como «AUXILIAR MAÑANA» (migración 043, columna `cuenta_como`); ya no sale «faltan» cuando hay auxiliares en el 4. |
-| **2026.12.10t + AURE 5e75a41** | **Última (ZIP 61).** INDA: el contador de horas se para a la hora de fin del turno y sale «Turno terminado, falta fichar la salida». AURE: «Escanear informe» en el alta de residente (IA, con revisión, sin guardar el documento). |
+| **2026.12.10t + AURE 5e75a41** | INDA: el contador de horas se para a la hora de fin del turno y sale «Turno terminado, falta fichar la salida». AURE: «Escanear informe» en el alta de residente (IA, con revisión, sin guardar el documento). |
+| **2026.12.10u + AURE 5e75a41** | **Última (ZIP 62).** El turno de peluquería (PE) queda con «excepción de horas diarias» (migración 044): pasa de 9 h como aviso, no como bloqueo. |
