@@ -44,3 +44,4 @@
 - Lo ambiguo va a «por clasificar»; no se adivina. Entidades y negocios no se mezclan.
 - Leer con búsqueda o por rangos (no archivos enteros), no releer lo ya leído, y empezar por `docs/TRASPASO.md`.
 - Tarea pequeña (1-2 llamadas): hacerla directa, sin script.
+- **Auditorías:** revisar `docs/AUDITORIA_COMUN.md` (errores ya vistos) en cada cambio de dinero, datos o seguridad, y añadir allí cada error nuevo.
