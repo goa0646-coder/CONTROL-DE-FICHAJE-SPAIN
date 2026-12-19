@@ -36,3 +36,11 @@
 - Agentes en `.claude/agents/`: seguridad, diseño y comprobación final.
 - **Revisión antes de entregar: preguntar SIEMPRE al dueño.** Antes de cada entrega pregunta si quiere correr `/code-review`, `/simplify` y `/ponytail-review` (gastan tokens) y recomienda cuáles según el riesgo (dinero, datos o seguridad: las tres). No las ejecutes sin su «sí». Si dice que no, entrega y dilo en el resumen.
 - `.claude/hooks/guardia.sh` bloquea editar contraseñas y migraciones ya publicadas, y revisa la sintaxis de cada `.php`. Si bloquea algo, no lo esquives: avisa al dueño.
+
+## Ahorro de tokens (trabajo por código)
+- Con mucho volumen (ZIP, listados, informes, hojas): explorar con un script y traer solo conteos, excepciones y las líneas a decidir. No volcar archivos ni listados enteros en la conversación.
+- Todo resultado lleva su conteo (hecho/total/pendiente) y el comando que lo produjo, para poder repetirlo.
+- Un script puede leer y contar; **nunca modifica datos** sin el «sí» del dueño.
+- Lo ambiguo va a «por clasificar»; no se adivina. Entidades y negocios no se mezclan.
+- Leer con búsqueda o por rangos (no archivos enteros), no releer lo ya leído, y empezar por `docs/TRASPASO.md`.
+- Tarea pequeña (1-2 llamadas): hacerla directa, sin script.
